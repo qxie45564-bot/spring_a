@@ -24,9 +24,14 @@ import { SpringWingLogo } from '../components/common/SpringWingLogo';
 import { DemoNoticeBar, KaTeXFormula, TouchButton } from '../components/common/DesignSystemPrimitives';
 import {
   AlgorithmNode,
+  AmbientArchitecturalField,
+  AnimatePresence,
   AnimatedMetric,
   DataFlowPath,
+  EditorialReveal,
   MOTION_EASING,
+  SegmentedGlideTabs,
+  SpotlightCard,
   useEffectiveMotion,
 } from '../components/motion/MotionPrimitives';
 import { RouteId } from '../types/platform';
@@ -131,6 +136,7 @@ const SEVEN_DEMOS: DemoModule[] = [
 
 interface ShowcaseAct {
   act: number;
+  shortLabel: string;
   title: string;
   theme: string;
   targetRoute: RouteId;
@@ -144,15 +150,15 @@ interface ShowcaseAct {
 }
 
 const NINE_ACTS: ShowcaseAct[] = [
-  { act: 1, title: '第一幕：无障碍教育痛点与以软件适应人', theme: '脑瘫/精细动作障碍学生独立答题困境', targetRoute: 'student-home', inputSummary: '传统固定小网格与高频连击误判导致答题受阻', aiMechanism: '春和有翼以“软件适应人”替代“人适应软件”', outputOutcome: '温暖低刺激学生端与精密科研端双端协同', metricValue: 74, metricSuffix: ' px', metricLabel: '自适应安全触控键宽', isSimulated: false },
-  { act: 2, title: '第二幕：用户原始交互数据温和采集', theme: '无倒计时 5 步自然交互特征校准', targetRoute: 'student-calibration', inputSummary: '6 个固定靶点落点偏移 + 按压持续时长 + 节律间隔', aiMechanism: '端侧采集时空分布，不评判对错快慢', outputOutcome: '生成干净、可随时清除的匿名运动特征样本', metricValue: 21.4, metricSuffix: ' px', metricLabel: '个体平均点击偏移量', isSimulated: false },
-  { act: 3, title: '第三幕：AI 个体交互能力建模', theme: '个体阈值拟合与自适应参数生成', targetRoute: 'research-profiles', inputSummary: '分位数分析按压时长与回弹间隔分布', aiMechanism: '输出按键尺寸、防抖窗口 (+250ms) 与补偿半径 (+31px)', outputOutcome: '学生确认后立即全局生效，可随时撤销回退', metricValue: 250, metricSuffix: ' ms', metricLabel: '个体化防抖时间窗', isSimulated: false },
-  { act: 4, title: '第四幕：触控意图识别与误触补偿', theme: '6 维时空特征 + Softmax 候选确认', targetRoute: 'research-touch-lab', inputSummary: '边界偏移与 125ms 震颤连击混杂输入流', aiMechanism: '过滤轻擦回弹，高置信补偿、边界歧义弹出大尺寸候选', outputOutcome: '端侧推理耗时 <10ms，兼顾准确率与安全感', metricValue: 7.9, metricSuffix: ' ms', metricLabel: '平均触控意图推理耗时', isSimulated: false },
-  { act: 5, title: '第五幕：多模态融合决策', theme: '触控 + 非标准语音 + 辅助开关动态加权', targetRoute: 'research-multimodal-fusion', inputSummary: '触控落于 D/F 边界 (0.49) 与语音特征 /ɛf/ (0.89)', aiMechanism: '动态可靠性门控加权融合，停用通道自动置灰', outputOutcome: '跨通道相互印证，开关扫描兜底永不中断表达', metricValue: 64, metricSuffix: '%', metricLabel: '当前主通道动态权重', isSimulated: true },
-  { act: 6, title: '第六幕：学科公式结构化语义转换', theme: '口述学科表达 → AST → LaTeX/KaTeX', targetRoute: 'research-semantic-engine', inputSummary: '输入口述“x平方加二x减三等于零”', aiMechanism: '词元识别与递归语法树解析，绝不擅自替学生解题', outputOutcome: '生成可点选微调的结构化节点与高清公式', metricValue: 95.2, metricSuffix: '%', metricLabel: '公式结构转换准确率 (DEMO)', isSimulated: true },
-  { act: 7, title: '第七幕：用户自主确认与无障碍独立答题', theme: '尊严表达与公平考试隔离机制', targetRoute: 'student-exam', inputSummary: '独立答题环境下严格屏蔽 AI 问答与自动解题', aiMechanism: '所有补偿/融合输出均保留用户最终确认与撤销权', outputOutcome: '防抖保护不被误判作弊，交卷需二次确认', metricValue: 100, metricSuffix: '%', metricLabel: '用户确认自主控制率', isSimulated: false },
-  { act: 8, title: '第八幕：实时对照实验量化对比', theme: '传统固定输入 vs 春和有翼 AI 适配', targetRoute: 'research-comparison', inputSummary: '同源输入事件流同步注入左右两侧对照引擎', aiMechanism: '统计传统漏击/连击与 AI 补偿/过滤前后指标', outputOutcome: '演示批次有效输入率显著提升，误触率大幅降低', metricValue: 94.1, metricSuffix: '%', metricLabel: 'AI 模拟有效输入率 (DEMO)', isSimulated: true },
-  { act: 9, title: '第九幕：完整人本反馈闭环', theme: '感知 → 建模 → 识别 → 决策 → 表达 → 反馈', targetRoute: 'research-overview', inputSummary: '用户在工作台与实验室中的确认/撤销与复核记录', aiMechanism: '记录样本归档至个体配置建议中心（不伪造在线重训练）', outputOutcome: '持续降低长期使用认知负担，促进教育公平', metricValue: 36, metricSuffix: ' 份', metricLabel: '匿名校准演示档案数 (DEMO)', isSimulated: true },
+  { act: 1, shortLabel: '痛点破局', title: '第一幕：无障碍教育痛点与以软件适应人', theme: '脑瘫/精细动作障碍学生独立答题困境', targetRoute: 'student-home', inputSummary: '传统固定小网格与高频连击误判导致答题受阻', aiMechanism: '春和有翼以“软件适应人”替代“人适应软件”', outputOutcome: '温暖低刺激学生端与精密科研端双端协同', metricValue: 74, metricSuffix: ' px', metricLabel: '自适应安全触控键宽', isSimulated: false },
+  { act: 2, shortLabel: '温和采集', title: '第二幕：用户原始交互数据温和采集', theme: '无倒计时 5 步自然交互特征校准', targetRoute: 'student-calibration', inputSummary: '6 个固定靶点落点偏移 + 按压持续时长 + 节律间隔', aiMechanism: '端侧采集时空分布，不评判对错快慢', outputOutcome: '生成干净、可随时清除的匿名运动特征样本', metricValue: 21.4, metricSuffix: ' px', metricLabel: '个体平均点击偏移量', isSimulated: false },
+  { act: 3, shortLabel: '能力建模', title: '第三幕：AI 个体交互能力建模', theme: '个体阈值拟合与自适应参数生成', targetRoute: 'research-profiles', inputSummary: '分位数分析按压时长与回弹间隔分布', aiMechanism: '输出按键尺寸、防抖窗口 (+250ms) 与补偿半径 (+31px)', outputOutcome: '学生确认后立即全局生效，可随时撤销回退', metricValue: 250, metricSuffix: ' ms', metricLabel: '个体化防抖时间窗', isSimulated: false },
+  { act: 4, shortLabel: '触控补偿', title: '第四幕：触控意图识别与误触补偿', theme: '6 维时空特征 + Softmax 候选确认', targetRoute: 'research-touch-lab', inputSummary: '边界偏移与 125ms 震颤连击混杂输入流', aiMechanism: '过滤轻擦回弹，高置信补偿、边界歧义弹出大尺寸候选', outputOutcome: '端侧推理耗时 <10ms，兼顾准确率与安全感', metricValue: 7.9, metricSuffix: ' ms', metricLabel: '平均触控意图推理耗时', isSimulated: false },
+  { act: 5, shortLabel: '多模态融合', title: '第五幕：多模态融合决策', theme: '触控 + 非标准语音 + 辅助开关动态加权', targetRoute: 'research-multimodal-fusion', inputSummary: '触控落于 D/F 边界 (0.49) 与语音特征 /ɛf/ (0.89)', aiMechanism: '动态可靠性门控加权融合，停用通道自动置灰', outputOutcome: '跨通道相互印证，开关扫描兜底永不中断表达', metricValue: 64, metricSuffix: '%', metricLabel: '当前主通道动态权重', isSimulated: true },
+  { act: 6, shortLabel: '公式AST', title: '第六幕：学科公式结构化语义转换', theme: '口述学科表达 → AST → LaTeX/KaTeX', targetRoute: 'research-semantic-engine', inputSummary: '输入口述“x平方加二x减三等于零”', aiMechanism: '词元识别与递归语法树解析，绝不擅自替学生解题', outputOutcome: '生成可点选微调的结构化节点与高清公式', metricValue: 95.2, metricSuffix: '%', metricLabel: '公式结构转换准确率 (DEMO)', isSimulated: true },
+  { act: 7, shortLabel: '独立答题', title: '第七幕：用户自主确认与无障碍独立答题', theme: '尊严表达与公平考试隔离机制', targetRoute: 'student-exam', inputSummary: '独立答题环境下严格屏蔽 AI 问答与自动解题', aiMechanism: '所有补偿/融合输出均保留用户最终确认与撤销权', outputOutcome: '防抖保护不被误判作弊，交卷需二次确认', metricValue: 100, metricSuffix: '%', metricLabel: '用户确认自主控制率', isSimulated: false },
+  { act: 8, shortLabel: '对照实验', title: '第八幕：实时对照实验量化对比', theme: '传统固定输入 vs 春和有翼 AI 适配', targetRoute: 'research-comparison', inputSummary: '同源输入事件流同步注入左右两侧对照引擎', aiMechanism: '统计传统漏击/连击与 AI 补偿/过滤前后指标', outputOutcome: '演示批次有效输入率显著提升，误触率大幅降低', metricValue: 94.1, metricSuffix: '%', metricLabel: 'AI 模拟有效输入率 (DEMO)', isSimulated: true },
+  { act: 9, shortLabel: '人本闭环', title: '第九幕：完整人本反馈闭环', theme: '感知 → 建模 → 识别 → 决策 → 表达 → 反馈', targetRoute: 'research-overview', inputSummary: '用户在工作台与实验室中的确认/撤销与复核记录', aiMechanism: '记录样本归档至个体配置建议中心（不伪造在线重训练）', outputOutcome: '持续降低长期使用认知负担，促进教育公平', metricValue: 36, metricSuffix: ' 份', metricLabel: '匿名校准演示档案数 (DEMO)', isSimulated: true },
 ];
 
 export const ChallengeCupDemoCenter: React.FC = () => {
@@ -233,31 +239,24 @@ export const ChallengeCupDemoCenter: React.FC = () => {
         </div>
       </header>
 
+      {/* Main Showcase Controls with SegmentedGlideTabs */}
       <main className="flex-1 max-w-[1440px] w-full mx-auto p-4 sm:p-6 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap gap-2">
-            <TouchButton
-              size="compact"
-              variant={showcaseMode === '9acts' ? 'tech' : 'secondary'}
-              onClick={() => {
-                setAutoPlay(false);
-                setShowcaseMode('9acts');
-              }}
-            >
-              九幕答辩主线演练（挑战杯推荐）
-            </TouchButton>
-            <TouchButton
-              size="compact"
-              variant={showcaseMode === '7modules' ? 'tech' : 'secondary'}
-              onClick={() => {
-                setAutoPlay(false);
-                setShowcaseMode('7modules');
-              }}
-            >
-              七大核心模块分项直达
-            </TouchButton>
-          </div>
-          <span className="text-xs font-mono px-2.5 py-1 rounded border" style={{ borderColor: 'var(--sw-tech-border)', backgroundColor: 'var(--sw-surface)' }}>
+          <SegmentedGlideTabs
+            ariaLabel="演示模式切换"
+            layoutId="demo-mode-glide"
+            techTone
+            value={showcaseMode}
+            onChange={(next) => {
+              setAutoPlay(false);
+              setShowcaseMode(next);
+            }}
+            items={[
+              { id: '9acts', label: '九幕答辩主线演练（挑战杯推荐）' },
+              { id: '7modules', label: '七大核心模块分项直达' },
+            ]}
+          />
+          <span className="text-xs font-mono px-3 py-1.5 rounded-lg border" style={{ borderColor: 'var(--sw-tech-border)', backgroundColor: 'var(--sw-surface)' }}>
             全屏演示模式下已隐藏后台管理菜单
           </span>
         </div>
@@ -267,14 +266,18 @@ export const ChallengeCupDemoCenter: React.FC = () => {
         />
 
         {showcaseMode === '9acts' ? (
-          <section className="sw-tech-card p-6 sm:p-8 space-y-6">
-            <div className="flex flex-wrap items-start justify-between gap-4 border-b pb-4" style={{ borderColor: 'var(--sw-tech-border)' }}>
-              <div>
-                <span className="text-xs font-mono font-bold" style={{ color: 'var(--sw-primary)' }}>
-                  ACT {currentAct.act} / 9 · {currentAct.isSimulated ? '[DEMO 模拟模式]' : '端侧实时交互算法'}
-                </span>
-                <h2 className="text-2xl font-bold mt-1">{currentAct.title}</h2>
-                <p className="text-sm mt-1" style={{ color: 'var(--sw-text-secondary)' }}>
+          <section className="sw-tech-card relative overflow-hidden p-6 sm:p-8 space-y-6">
+            <AmbientArchitecturalField variant="tech" />
+            <div className="relative z-10 flex flex-wrap items-start justify-between gap-4 border-b pb-5" style={{ borderColor: 'var(--sw-tech-border)' }}>
+              <div className="space-y-1">
+                <div className="flex items-center gap-2.5 text-xs font-mono font-bold" style={{ color: 'var(--sw-primary)' }}>
+                  <span className="w-5 h-px shrink-0" style={{ backgroundColor: 'var(--sw-primary)' }} aria-hidden="true" />
+                  <span>ACT {String(currentAct.act).padStart(2, '0')} / 09 · {currentAct.isSimulated ? '[DEMO 模拟模式]' : '端侧实时交互算法'}</span>
+                </div>
+                <EditorialReveal revealKey={currentAct.act}>
+                  <h2 className="text-2xl sm:text-[28px] font-bold mt-1">{currentAct.title}</h2>
+                </EditorialReveal>
+                <p className="text-sm" style={{ color: 'var(--sw-text-secondary)' }}>
                   {currentAct.theme}
                 </p>
               </div>
@@ -331,12 +334,12 @@ export const ChallengeCupDemoCenter: React.FC = () => {
               </div>
             </div>
 
-            {/* 9-Act Step Strip */}
-            <div className="grid grid-cols-3 sm:grid-cols-9 gap-2">
+            {/* 9-Act Step Strip with Clean Single-Line Labels */}
+            <div className="relative z-10 grid grid-cols-3 sm:grid-cols-9 gap-2">
               {NINE_ACTS.map((a, idx) => (
                 <AlgorithmNode
                   key={a.act}
-                  title={`${a.act}. ${a.title.split('：')[1]?.slice(0, 5) ?? ''}`}
+                  title={`${String(a.act).padStart(2, '0')} ${a.shortLabel}`}
                   status={idx < activeActIdx ? 'done' : idx === activeActIdx ? 'active' : 'idle'}
                   onClick={() => {
                     setAutoPlay(false);
@@ -347,7 +350,7 @@ export const ChallengeCupDemoCenter: React.FC = () => {
             </div>
 
             {/* SVG Flow Visual + Animated Metric */}
-            <div className="p-3 rounded-[12px] border overflow-x-auto" style={{ borderColor: 'var(--sw-tech-border)', backgroundColor: 'var(--sw-bg)' }}>
+            <div className="relative z-10 p-3 rounded-[12px] border overflow-x-auto" style={{ borderColor: 'var(--sw-tech-border)', backgroundColor: 'var(--sw-bg)' }}>
               <svg viewBox="0 0 820 90" className="w-full min-w-[560px] h-[86px]" aria-label="当前演示幕数据流转示意">
                 <DataFlowPath d="M 190 45 L 310 45" active strokeWidth={2.5} label="特征提取" labelPos={{ x: 250, y: 36 }} />
                 <DataFlowPath d="M 510 45 L 630 45" active strokeWidth={2.5} label="用户自主确认" labelPos={{ x: 570, y: 36 }} />
@@ -363,32 +366,35 @@ export const ChallengeCupDemoCenter: React.FC = () => {
               </svg>
             </div>
 
-            <motion.div
-              key={currentAct.act}
-              initial={isStatic ? false : { opacity: 0.45 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: durationFast, ease: MOTION_EASING }}
-              className="grid grid-cols-1 md:grid-cols-4 gap-4"
-            >
-              <div className="p-4 rounded-[14px] border space-y-1.5" style={{ borderColor: 'var(--sw-tech-border)', backgroundColor: 'var(--sw-bg)' }}>
-                <span className="text-xs font-bold" style={{ color: 'var(--sw-tech-blue)' }}>输入信号与场景</span>
-                <p className="text-sm font-semibold leading-relaxed">{currentAct.inputSummary}</p>
-              </div>
-              <div className="p-4 rounded-[14px] border space-y-1.5" style={{ borderColor: 'var(--sw-primary)', backgroundColor: 'var(--sw-surface-soft)' }}>
-                <span className="text-xs font-bold" style={{ color: 'var(--sw-primary)' }}>AI 处理机制</span>
-                <p className="text-sm font-semibold leading-relaxed">{currentAct.aiMechanism}</p>
-              </div>
-              <div className="p-4 rounded-[14px] border space-y-1.5" style={{ borderColor: 'var(--sw-tech-border)', backgroundColor: 'var(--sw-bg)' }}>
-                <span className="text-xs font-bold" style={{ color: 'var(--sw-success)' }}>无障碍价值输出</span>
-                <p className="text-sm font-semibold leading-relaxed">{currentAct.outputOutcome}</p>
-              </div>
-              <div className="p-4 rounded-[14px] border flex flex-col justify-center items-center text-center space-y-1" style={{ borderColor: 'var(--sw-tech-border)', backgroundColor: 'var(--sw-bg)' }}>
-                <span className="text-xs font-medium" style={{ color: 'var(--sw-text-secondary)' }}>{currentAct.metricLabel}</span>
-                <p className="text-3xl font-bold font-mono" style={{ color: 'var(--sw-primary)' }}>
-                  <AnimatedMetric value={currentAct.metricValue} decimals={currentAct.metricValue % 1 !== 0 ? 1 : 0} suffix={currentAct.metricSuffix} />
-                </p>
-              </div>
-            </motion.div>
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={currentAct.act}
+                initial={isStatic ? false : { opacity: 0.45 }}
+                animate={{ opacity: 1 }}
+                exit={isStatic ? undefined : { opacity: 0.45 }}
+                transition={{ duration: durationFast, ease: MOTION_EASING }}
+                className="relative z-10 grid grid-cols-1 md:grid-cols-4 gap-4"
+              >
+                <SpotlightCard techTone className="p-4 space-y-1.5" style={{ backgroundColor: 'var(--sw-bg)' }}>
+                  <span className="text-xs font-bold" style={{ color: 'var(--sw-tech-blue)' }}>输入信号与场景</span>
+                  <p className="text-sm font-semibold leading-relaxed">{currentAct.inputSummary}</p>
+                </SpotlightCard>
+                <SpotlightCard techTone className="p-4 space-y-1.5" style={{ borderColor: 'var(--sw-primary)', backgroundColor: 'var(--sw-surface-soft)' }}>
+                  <span className="text-xs font-bold" style={{ color: 'var(--sw-primary)' }}>AI 处理机制</span>
+                  <p className="text-sm font-semibold leading-relaxed">{currentAct.aiMechanism}</p>
+                </SpotlightCard>
+                <SpotlightCard techTone className="p-4 space-y-1.5" style={{ backgroundColor: 'var(--sw-bg)' }}>
+                  <span className="text-xs font-bold" style={{ color: 'var(--sw-success)' }}>无障碍价值输出</span>
+                  <p className="text-sm font-semibold leading-relaxed">{currentAct.outputOutcome}</p>
+                </SpotlightCard>
+                <SpotlightCard techTone className="p-4 flex flex-col justify-center items-center text-center space-y-1" style={{ backgroundColor: 'var(--sw-bg)' }}>
+                  <span className="text-xs font-medium" style={{ color: 'var(--sw-text-secondary)' }}>{currentAct.metricLabel}</span>
+                  <p className="text-3xl font-bold font-mono" style={{ color: 'var(--sw-primary)' }}>
+                    <AnimatedMetric value={currentAct.metricValue} decimals={currentAct.metricValue % 1 !== 0 ? 1 : 0} suffix={currentAct.metricSuffix} />
+                  </p>
+                </SpotlightCard>
+              </motion.div>
+            </AnimatePresence>
           </section>
         ) : (
           <>

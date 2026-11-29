@@ -273,11 +273,10 @@ export const AppShell: React.FC<AppShellProps> = ({
 
       {/* Main Column */}
       <div className="flex-1 min-w-0 lg:h-full lg:min-h-0 flex flex-col">
-        {/* Top Status Bar (76px height, clean single-row) */}
+        {/* Top Status Bar (76px height, clean single-row with frosted glass depth) */}
         <header
-          className="h-[76px] px-4 lg:px-6 border-b flex items-center justify-between gap-4 shrink-0"
+          className="h-[76px] px-4 lg:px-6 border-b flex items-center justify-between gap-4 shrink-0 sw-glass-bar"
           style={{
-            backgroundColor: 'var(--sw-surface)',
             borderColor: isResearch ? 'var(--sw-tech-border)' : 'var(--sw-border)',
           }}
         >

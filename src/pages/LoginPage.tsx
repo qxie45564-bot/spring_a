@@ -10,18 +10,23 @@ import {
   GraduationCap,
   HelpCircle,
   Keyboard,
-  Layers,
   Microscope,
   Shield,
-  Sigma,
-  Sliders,
   UserCheck,
   X,
 } from 'lucide-react';
 import { useAppStore } from '../store/useAppStore';
 import { SpringWingLogo } from '../components/common/SpringWingLogo';
 import { TouchButton } from '../components/common/DesignSystemPrimitives';
-import { MOTION_EASING, useEffectiveMotion } from '../components/motion/MotionPrimitives';
+import {
+  AmbientArchitecturalField,
+  AnimatedMetric,
+  EditorialReveal,
+  KineticShowcaseStrip,
+  MOTION_EASING,
+  SegmentedGlideTabs,
+  useEffectiveMotion,
+} from '../components/motion/MotionPrimitives';
 import { apiService } from '../services/apiService';
 
 export const LoginPage: React.FC = () => {
@@ -91,7 +96,9 @@ export const LoginPage: React.FC = () => {
           borderColor: 'var(--sw-border)',
         }}
       >
-        <div className="flex items-center justify-between gap-4">
+        <AmbientArchitecturalField variant="warm" />
+
+        <div className="relative z-10 flex items-center justify-between gap-4">
           <SpringWingLogo
             size={46}
             variant="student"
@@ -132,21 +139,63 @@ export const LoginPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="my-8 lg:my-10 grid grid-cols-1 xl:grid-cols-12 gap-8 items-center">
-          <div className="xl:col-span-7 space-y-5">
-            <p className="text-sm font-semibold tracking-wide" style={{ color: 'var(--sw-primary-hover)' }}>
-              第二十届“挑战杯”全国大学生课外学术科技作品竞赛 · “人工智能+”专项赛培育项目
-            </p>
-            <h1 className="text-3xl sm:text-4xl lg:text-[42px] font-bold leading-tight text-balance">
-              春和有翼 <span className="font-semibold opacity-80">SpringWing AI</span>
-            </h1>
-            <p className="text-xl sm:text-2xl font-semibold" style={{ color: 'var(--sw-primary)' }}>
-              让每一种表达，都能被准确理解。
-            </p>
-            <p className="text-base sm:text-lg leading-relaxed" style={{ color: 'var(--sw-text-secondary)' }}>
-              AI主动适配每一种交互方式。不是让用户适应软件，而是让软件智能适应用户。
-              以多模态感知与意图识别技术，支持运动障碍与构音障碍学生的自主学习与学科表达。
-            </p>
+        <div className="relative z-10 my-7 lg:my-8 grid grid-cols-1 xl:grid-cols-12 gap-7 items-center">
+          <div className="xl:col-span-7 space-y-4">
+            <EditorialReveal delay={0.05}>
+              <div className="flex items-center gap-2.5 text-xs sm:text-sm font-semibold tracking-wide" style={{ color: 'var(--sw-primary-hover)' }}>
+                <span className="w-6 h-px shrink-0" style={{ backgroundColor: 'var(--sw-primary)' }} aria-hidden="true" />
+                <span>第二十届“挑战杯”全国大学生课外学术科技作品竞赛 · “人工智能+”专项赛培育项目</span>
+              </div>
+            </EditorialReveal>
+            <EditorialReveal delay={0.12}>
+              <h1 className="text-3xl sm:text-4xl lg:text-[42px] font-bold leading-tight text-balance">
+                春和有翼 <span className="font-semibold opacity-75">SpringWing AI</span>
+              </h1>
+            </EditorialReveal>
+            <EditorialReveal delay={0.18}>
+              <p
+                className="text-xl sm:text-2xl font-bold bg-clip-text text-transparent"
+                style={{
+                  backgroundImage: 'linear-gradient(92deg, var(--sw-primary-hover) 0%, var(--sw-primary) 55%, #B7791F 100%)',
+                }}
+              >
+                让每一种表达，都能被准确理解。
+              </p>
+            </EditorialReveal>
+            <EditorialReveal delay={0.24}>
+              <p className="text-base leading-relaxed" style={{ color: 'var(--sw-text-secondary)' }}>
+                AI主动适配每一种交互方式。不是让用户适应软件，而是让软件智能适应用户。
+                以多模态感知与意图识别技术，支持运动障碍与构音障碍学生的自主学习与学科表达。
+              </p>
+            </EditorialReveal>
+
+            {/* Meez-inspired Large Editorial Tabular Proof Row */}
+            <div className="grid grid-cols-3 gap-4 pt-3 border-t" style={{ borderColor: 'var(--sw-border)' }}>
+              <div>
+                <p className="text-2xl sm:text-[30px] font-bold font-mono leading-none" style={{ color: 'var(--sw-text)' }}>
+                  <AnimatedMetric value={74} decimals={0} suffix="px" />
+                </p>
+                <p className="text-[11px] font-semibold mt-1" style={{ color: 'var(--sw-text-secondary)' }}>
+                  自适应安全触控键宽
+                </p>
+              </div>
+              <div>
+                <p className="text-2xl sm:text-[30px] font-bold font-mono leading-none" style={{ color: 'var(--sw-primary-hover)' }}>
+                  <AnimatedMetric value={7.9} decimals={1} suffix="ms" />
+                </p>
+                <p className="text-[11px] font-semibold mt-1" style={{ color: 'var(--sw-text-secondary)' }}>
+                  端侧触控意图推理延迟
+                </p>
+              </div>
+              <div>
+                <p className="text-2xl sm:text-[30px] font-bold font-mono leading-none" style={{ color: 'var(--sw-text)' }}>
+                  <AnimatedMetric value={95.2} decimals={1} suffix="%" />
+                </p>
+                <p className="text-[11px] font-semibold mt-1" style={{ color: 'var(--sw-text-secondary)' }}>
+                  公式结构解析率 (DEMO)
+                </p>
+              </div>
+            </div>
           </div>
 
           {/* Original Abstract Wing + Signal Trajectory + Neural Growth SVG */}
@@ -262,35 +311,87 @@ export const LoginPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Three Core Technologies */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="sw-card p-4 space-y-1.5">
-            <div className="flex items-center gap-2 font-bold text-base" style={{ color: 'var(--sw-primary)' }}>
-              <Sliders className="w-5 h-5 shrink-0" aria-hidden="true" />
-              <span>AI个体化适配</span>
-            </div>
-            <p className="text-sm" style={{ color: 'var(--sw-text-secondary)' }}>
-              依据点击偏移、按压时长与震颤特征动态调节触控策略。
-            </p>
+        {/* Meez-inspired Interactive Kinetic Capability Preview Strip */}
+        <div className="relative z-10 space-y-2">
+          <div className="flex items-center justify-between text-xs" style={{ color: 'var(--sw-text-secondary)' }}>
+            <span className="font-semibold">核心技术模块微缩预览 · 点击可直达演示</span>
+            <span className="font-mono opacity-80">悬停可暂停浏览</span>
           </div>
-          <div className="sw-card p-4 space-y-1.5">
-            <div className="flex items-center gap-2 font-bold text-base" style={{ color: 'var(--sw-primary)' }}>
-              <Layers className="w-5 h-5 shrink-0" aria-hidden="true" />
-              <span>多模态智能交互</span>
-            </div>
-            <p className="text-sm" style={{ color: 'var(--sw-text-secondary)' }}>
-              融合触控、非标准语音与辅助开关扫描，降低单一通道负担。
-            </p>
-          </div>
-          <div className="sw-card p-4 space-y-1.5">
-            <div className="flex items-center gap-2 font-bold text-base" style={{ color: 'var(--sw-primary)' }}>
-              <Sigma className="w-5 h-5 shrink-0" aria-hidden="true" />
-              <span>无障碍学科表达</span>
-            </div>
-            <p className="text-sm" style={{ color: 'var(--sw-text-secondary)' }}>
-              支持数理化结构化公式输入与口述语义解析，保障知识表达公平。
-            </p>
-          </div>
+          <KineticShowcaseStrip
+            items={[
+              {
+                id: 'touch',
+                tag: '端侧时空补偿',
+                title: 'AI触控意图识别',
+                metric: '93.8%',
+                onSelect: () => loginAs('researcher', '竞赛评审演示', 'research-touch-lab'),
+                visual: (
+                  <svg viewBox="0 0 180 42" className="w-full h-9" aria-hidden="true">
+                    <rect x="8" y="8" width="30" height="26" rx="6" fill="var(--sw-surface)" stroke="var(--sw-border)" />
+                    <rect x="44" y="8" width="30" height="26" rx="6" fill="var(--sw-surface-soft)" stroke="var(--sw-primary)" strokeWidth="1.5" />
+                    <rect x="80" y="8" width="30" height="26" rx="6" fill="var(--sw-surface)" stroke="var(--sw-border)" />
+                    <path d="M 32 30 Q 48 12 59 21" fill="none" stroke="var(--sw-accent)" strokeWidth="2" strokeLinecap="round" />
+                    <circle cx="32" cy="30" r="3" fill="#4F7FA8" />
+                    <circle cx="59" cy="21" r="3.5" fill="var(--sw-primary)" />
+                    <text x="122" y="25" fontSize="10" fontWeight="700" fill="var(--sw-primary-hover)" className="font-mono">D→F 候选</text>
+                  </svg>
+                ),
+              },
+              {
+                id: 'speech',
+                tag: '个性化声学适配',
+                title: '非标准语音建模',
+                metric: 'CER 9.4%',
+                onSelect: () => loginAs('researcher', '竞赛评审演示', 'research-speech-models'),
+                visual: (
+                  <div className="h-9 flex items-center justify-between gap-1 px-1" aria-hidden="true">
+                    {[28, 52, 80, 44, 92, 65, 38, 72, 86, 48, 34, 62].map((h, i) => (
+                      <span
+                        key={i}
+                        className="w-2 rounded-full"
+                        style={{
+                          height: `${Math.round((h / 100) * 28)}px`,
+                          backgroundColor: i % 3 === 0 ? 'var(--sw-accent)' : 'var(--sw-primary)',
+                          opacity: 0.85,
+                        }}
+                      />
+                    ))}
+                  </div>
+                ),
+              },
+              {
+                id: 'formula',
+                tag: 'AST 语义树',
+                title: '学科公式结构解析',
+                metric: '95.2%',
+                onSelect: () => loginAs('student', '林同学（无障碍入口）', 'student-formula'),
+                visual: (
+                  <div className="h-9 flex items-center justify-between gap-1.5 px-1 text-[11px] font-mono whitespace-nowrap" aria-hidden="true">
+                    <span style={{ color: 'var(--sw-text-secondary)' }}>x平方加2x</span>
+                    <span style={{ color: 'var(--sw-primary)' }}>→</span>
+                    <span className="font-bold" style={{ color: 'var(--sw-primary-hover)' }}>x² + 2x − 3 = 0</span>
+                  </div>
+                ),
+              },
+              {
+                id: 'fusion',
+                tag: '动态权重门控',
+                title: '多模态协同决策',
+                metric: '3 通道',
+                onSelect: () => loginAs('researcher', '竞赛评审演示', 'research-multimodal-fusion'),
+                visual: (
+                  <div className="h-9 flex flex-col justify-center gap-1.5 px-1" aria-hidden="true">
+                    <div className="h-1.5 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--sw-surface)' }}>
+                      <div className="h-full rounded-full" style={{ width: '64%', backgroundColor: 'var(--sw-primary)' }} />
+                    </div>
+                    <div className="h-1.5 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--sw-surface)' }}>
+                      <div className="h-full rounded-full" style={{ width: '36%', backgroundColor: '#4F7FA8' }} />
+                    </div>
+                  </div>
+                ),
+              },
+            ]}
+          />
         </div>
       </section>
 
@@ -313,45 +414,29 @@ export const LoginPage: React.FC = () => {
             </p>
           </div>
 
-          {/* Role / Portal Selector */}
-          <div role="radiogroup" aria-label="选择登录端口" className="grid grid-cols-3 gap-2.5">
-            {(
-              [
-                { id: 'student', label: '学生端', icon: <UserCheck className="w-5 h-5" /> },
-                { id: 'teacher', label: '教师端', icon: <GraduationCap className="w-5 h-5" /> },
-                { id: 'researcher', label: '科研管理端', icon: <Microscope className="w-5 h-5" /> },
-              ] as const
-            ).map((item) => {
-              const active = selectedPortal === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={active}
-                  onClick={() => {
-                    setSelectedPortal(item.id);
-                    setAccount(
-                      item.id === 'student'
-                        ? 'lin_student'
-                        : item.id === 'teacher'
-                          ? 'chen_teacher'
-                          : 'zhang_researcher'
-                    );
-                  }}
-                  className="min-h-[64px] px-3 py-2.5 rounded-[12px] border flex flex-col items-center justify-center gap-1.5 text-sm font-semibold cursor-pointer transition-colors duration-150"
-                  style={{
-                    backgroundColor: active ? 'var(--sw-surface-soft)' : 'var(--sw-surface)',
-                    borderColor: active ? 'var(--sw-primary)' : 'var(--sw-border)',
-                    color: active ? 'var(--sw-primary-hover)' : 'var(--sw-text)',
-                  }}
-                >
-                  {item.icon}
-                  <span>{item.label}</span>
-                </button>
+          {/* Role / Portal Selector with Meez-inspired Segmented Glide */}
+          <SegmentedGlideTabs
+            roleType="radiogroup"
+            ariaLabel="选择登录端口"
+            layoutId="login-portal-glide"
+            className="w-full grid grid-cols-3"
+            value={selectedPortal}
+            onChange={(next) => {
+              setSelectedPortal(next);
+              setAccount(
+                next === 'student'
+                  ? 'lin_student'
+                  : next === 'teacher'
+                    ? 'chen_teacher'
+                    : 'zhang_researcher'
               );
-            })}
-          </div>
+            }}
+            items={[
+              { id: 'student', label: '学生端', icon: <UserCheck className="w-4 h-4" /> },
+              { id: 'teacher', label: '教师端', icon: <GraduationCap className="w-4 h-4" /> },
+              { id: 'researcher', label: '科研管理端', icon: <Microscope className="w-4 h-4" /> },
+            ]}
+          />
 
           {errorMsg && (
             <motion.div

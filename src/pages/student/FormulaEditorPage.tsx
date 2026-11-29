@@ -16,6 +16,7 @@ import { FormulaParseResult } from '../../types/platform';
 import { useAppStore } from '../../store/useAppStore';
 import { AppShell } from '../../components/common/AppShell';
 import { KaTeXFormula, TouchButton } from '../../components/common/DesignSystemPrimitives';
+import { SegmentedGlideTabs } from '../../components/motion/MotionPrimitives';
 
 type SubjectTab = 'math' | 'physics' | 'chemistry';
 
@@ -193,25 +194,18 @@ export const FormulaEditorPage: React.FC = () => {
               </h2>
             </div>
 
-            <div className="grid grid-cols-3 gap-2" role="tablist" aria-label="选择学科">
-              {(
-                [
-                  ['math', '数学'],
-                  ['physics', '物理'],
-                  ['chemistry', '化学'],
-                ] as const
-              ).map(([id, label]) => (
-                <TouchButton
-                  key={id}
-                  size="compact"
-                  variant={subject === id ? 'primary' : 'secondary'}
-                  selected={subject === id}
-                  onClick={() => setSubject(id)}
-                >
-                  {label}
-                </TouchButton>
-              ))}
-            </div>
+            <SegmentedGlideTabs
+              ariaLabel="选择学科"
+              layoutId="formula-subject-glide"
+              className="w-full grid grid-cols-3"
+              value={subject}
+              onChange={setSubject}
+              items={[
+                { id: 'math', label: '数学' },
+                { id: 'physics', label: '物理' },
+                { id: 'chemistry', label: '化学' },
+              ]}
+            />
 
             <div className="grid grid-cols-2 gap-2.5">
               {SYMBOL_PALETTE[subject].map((item) => (

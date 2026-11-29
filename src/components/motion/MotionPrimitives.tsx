@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { motion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   CheckCircle2,
   Pause,
@@ -751,3 +751,280 @@ export const MotionSettings: React.FC<{
     </div>
   );
 };
+
+/* 15. SpotlightCard: Pointer-tracked radial sheen & crisp tactile border (motion-gated) */
+export const SpotlightCard: React.FC<{
+  children: React.ReactNode;
+  className?: string;
+  style?: React.CSSProperties;
+  techTone?: boolean;
+  liftOnHover?: boolean;
+}> = ({ children, className = '', style, techTone = false, liftOnHover = true }) => {
+  const { isStandard } = useEffectiveMotion();
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!isStandard) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    e.currentTarget.style.setProperty('--sw-spot-x', `${e.clientX - rect.left}px`);
+    e.currentTarget.style.setProperty('--sw-spot-y', `${e.clientY - rect.top}px`);
+  };
+
+  return (
+    <div
+      onPointerMove={handlePointerMove}
+      className={`${techTone ? 'sw-tech-card' : 'sw-card'} sw-spotlight-card ${
+        isStandard && liftOnHover ? 'transition-transform duration-200 hover:-translate-y-0.5' : ''
+      } ${className}`}
+      style={style}
+    >
+      <div className="relative z-10 h-full">{children}</div>
+    </div>
+  );
+};
+
+/* 16. SegmentedGlideTabs: Frosted segmented switcher with silky layoutId sliding indicator */
+export interface SegmentedTabItem<T extends string> {
+  id: T;
+  label: string;
+  icon?: React.ReactNode;
+}
+
+export function SegmentedGlideTabs<T extends string>({
+  items,
+  value,
+  onChange,
+  layoutId,
+  ariaLabel,
+  roleType = 'tablist',
+  techTone = false,
+  className = '',
+}: {
+  items: Array<SegmentedTabItem<T>>;
+  value: T;
+  onChange: (next: T) => void;
+  layoutId: string;
+  ariaLabel: string;
+  roleType?: 'tablist' | 'radiogroup';
+  techTone?: boolean;
+  className?: string;
+}) {
+  const { isStatic, durationFast } = useEffectiveMotion();
+  const itemRole = roleType === 'radiogroup' ? 'radio' : 'tab';
+
+  return (
+    <div
+      role={roleType}
+      aria-label={ariaLabel}
+      className={`inline-flex flex-wrap items-center gap-1 p-1 rounded-[14px] border ${className}`}
+      style={{
+        backgroundColor: techTone ? 'var(--sw-bg)' : 'var(--sw-surface-muted)',
+        borderColor: techTone ? 'var(--sw-tech-border)' : 'var(--sw-border)',
+      }}
+    >
+      {items.map((item) => {
+        const active = value === item.id;
+        return (
+          <button
+            key={item.id}
+            type="button"
+            role={itemRole}
+            aria-checked={itemRole === 'radio' ? active : undefined}
+            aria-selected={itemRole === 'tab' ? active : undefined}
+            onClick={() => onChange(item.id)}
+            className="relative min-h-[42px] px-3.5 py-2 rounded-[10px] text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 cursor-pointer select-none transition-colors duration-150"
+            style={{
+              color: active ? '#FFFFFF' : 'var(--sw-text-secondary)',
+            }}
+          >
+            {active && (
+              <motion.span
+                layoutId={isStatic ? undefined : layoutId}
+                transition={{ duration: durationFast, ease: MOTION_EASING }}
+                aria-hidden="true"
+                className="absolute inset-0 rounded-[10px] shadow-sm"
+                style={{
+                  backgroundColor: techTone ? 'var(--sw-tech-nav)' : 'var(--sw-primary)',
+                }}
+              />
+            )}
+            <span className="relative z-10 inline-flex items-center gap-1.5">
+              {item.icon}
+              <span>{item.label}</span>
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/* 17. EditorialReveal: Masked vertical line/block entrance with MOTION_EASING */
+export const EditorialReveal: React.FC<{
+  children: React.ReactNode;
+  delay?: number;
+  className?: string;
+  revealKey?: string | number;
+}> = ({ children, delay = 0, className = '', revealKey }) => {
+  const { isStatic, isStandard, durationNormal } = useEffectiveMotion();
+
+  if (isStatic) {
+    return <div className={className}>{children}</div>;
+  }
+
+  return (
+    <div className={`overflow-hidden ${className}`}>
+      <motion.div
+        key={revealKey}
+        initial={isStandard ? { opacity: 0, y: 14 } : { opacity: 0.35 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: durationNormal, delay, ease: MOTION_EASING }}
+      >
+        {children}
+      </motion.div>
+    </div>
+  );
+};
+
+/* 18. AmbientArchitecturalField: Calm architectural grid + organic contour lines (never neon/flashing) */
+export const AmbientArchitecturalField: React.FC<{
+  variant?: 'warm' | 'tech';
+  className?: string;
+}> = ({ variant = 'warm', className = '' }) => {
+  const { isStandard } = useEffectiveMotion();
+  const strokePrimary = variant === 'tech' ? '#4F7FA8' : '#397D76';
+  const strokeWarm = '#E8B36C';
+
+  return (
+    <div
+      aria-hidden="true"
+      className={`pointer-events-none absolute inset-0 overflow-hidden sw-arch-grid ${className}`}
+    >
+      <svg
+        viewBox="0 0 1200 420"
+        preserveAspectRatio="none"
+        className="w-full h-full opacity-55"
+      >
+        <defs>
+          <radialGradient id={`sw-amb-${variant}`} cx="78%" cy="24%" r="55%">
+            <stop offset="0%" stopColor={strokeWarm} stopOpacity="0.16" />
+            <stop offset="55%" stopColor={strokePrimary} stopOpacity="0.06" />
+            <stop offset="100%" stopColor={strokePrimary} stopOpacity="0" />
+          </radialGradient>
+        </defs>
+        <rect width="1200" height="420" fill={`url(#sw-amb-${variant})`} />
+        <motion.path
+          d="M -40 310 C 260 220, 580 350, 1240 160"
+          fill="none"
+          stroke={strokePrimary}
+          strokeWidth="1.25"
+          strokeOpacity="0.24"
+          initial={false}
+          animate={
+            isStandard
+              ? { strokeOpacity: [0.18, 0.32, 0.18] }
+              : { strokeOpacity: 0.2 }
+          }
+          transition={
+            isStandard
+              ? { duration: 7, repeat: Infinity, ease: 'easeInOut' }
+              : undefined
+          }
+        />
+        <motion.path
+          d="M -40 360 C 320 290, 740 390, 1240 230"
+          fill="none"
+          stroke={strokeWarm}
+          strokeWidth="1"
+          strokeOpacity="0.22"
+          initial={false}
+          animate={
+            isStandard
+              ? { strokeOpacity: [0.16, 0.28, 0.16] }
+              : { strokeOpacity: 0.18 }
+          }
+          transition={
+            isStandard
+              ? { duration: 9, repeat: Infinity, ease: 'easeInOut' }
+              : undefined
+          }
+        />
+      </svg>
+    </div>
+  );
+};
+
+/* 19. KineticShowcaseStrip: Meez-inspired horizontal miniature preview reel (pauses on hover, static in low/static) */
+export interface ShowcasePreviewCard {
+  id: string;
+  tag: string;
+  title: string;
+  metric: string;
+  visual: React.ReactNode;
+  onSelect?: () => void;
+}
+
+export const KineticShowcaseStrip: React.FC<{
+  items: ShowcasePreviewCard[];
+  ariaLabel?: string;
+}> = ({ items, ariaLabel = '核心技术能力实时预览廊道' }) => {
+  const { isStandard } = useEffectiveMotion();
+  const renderItems = isStandard ? [...items, ...items] : items;
+
+  return (
+    <div
+      aria-label={ariaLabel}
+      className="sw-kinetic-viewport relative overflow-hidden py-1"
+      style={{
+        maskImage: isStandard
+          ? 'linear-gradient(to right, transparent, black 4%, black 96%, transparent)'
+          : undefined,
+        WebkitMaskImage: isStandard
+          ? 'linear-gradient(to right, transparent, black 4%, black 96%, transparent)'
+          : undefined,
+      }}
+    >
+      <div
+        className={
+          isStandard
+            ? 'sw-kinetic-track gap-3.5'
+            : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3'
+        }
+      >
+        {renderItems.map((item, idx) => {
+          const isDuplicate = isStandard && idx >= items.length;
+          return (
+            <button
+              key={`${item.id}-${idx}`}
+              type="button"
+              aria-hidden={isDuplicate || undefined}
+              tabIndex={isDuplicate ? -1 : 0}
+              onClick={item.onSelect}
+              className={`${isStandard ? 'w-[272px] shrink-0' : 'w-full'} text-left cursor-pointer group`}
+            >
+              <SpotlightCard className="p-3.5 h-full" liftOnHover={isStandard}>
+                <div className="flex items-center justify-between gap-2 text-[11px] font-medium whitespace-nowrap" style={{ color: 'var(--sw-text-secondary)' }}>
+                  <span className="truncate">{item.tag}</span>
+                  <span className="font-mono font-bold shrink-0" style={{ color: 'var(--sw-primary)' }}>
+                    {item.metric}
+                  </span>
+                </div>
+                <p className="text-sm font-bold mt-1 truncate" style={{ color: 'var(--sw-text)' }}>
+                  {item.title}
+                </p>
+                <div
+                  className="mt-2.5 rounded-[10px] border p-2 overflow-hidden"
+                  style={{ borderColor: 'var(--sw-border)', backgroundColor: 'var(--sw-bg)' }}
+                >
+                  {item.visual}
+                </div>
+              </SpotlightCard>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
+
+export { AnimatePresence };
+

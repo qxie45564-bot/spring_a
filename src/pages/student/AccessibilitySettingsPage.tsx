@@ -15,7 +15,14 @@ import { InputMode, ThemeMode } from '../../types/platform';
 import { useAppStore } from '../../store/useAppStore';
 import { AppShell } from '../../components/common/AppShell';
 import { StatusNotice, TouchButton } from '../../components/common/DesignSystemPrimitives';
-import { MotionSettings } from '../../components/motion/MotionPrimitives';
+import {
+  AnimatePresence,
+  MOTION_EASING,
+  MotionSettings,
+  SegmentedGlideTabs,
+  useEffectiveMotion,
+} from '../../components/motion/MotionPrimitives';
+import { motion } from 'motion/react';
 
 type SettingsTab = 'visual' | 'touch' | 'input' | 'ai' | 'privacy';
 
@@ -36,6 +43,7 @@ export const AccessibilitySettingsPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<SettingsTab>('visual');
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [notice, setNotice] = useState('');
+  const { isStatic, durationFast } = useEffectiveMotion();
 
   const categories: Array<{ id: SettingsTab; label: string; icon: React.ReactNode }> = [
     { id: 'visual', label: '视觉与排版设置', icon: <Eye className="w-5 h-5" /> },
@@ -152,22 +160,23 @@ export const AccessibilitySettingsPage: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           {/* Left Category Nav + Settings Controls (7 cols) */}
           <div className="lg:col-span-7 space-y-4">
-            <div className="flex flex-wrap gap-2" role="tablist" aria-label="设置分类">
-              {categories.map((cat) => (
-                <TouchButton
-                  key={cat.id}
-                  size="compact"
-                  variant={activeTab === cat.id ? 'primary' : 'secondary'}
-                  selected={activeTab === cat.id}
-                  onClick={() => setActiveTab(cat.id)}
-                  icon={cat.icon}
-                >
-                  {cat.label}
-                </TouchButton>
-              ))}
-            </div>
+            <SegmentedGlideTabs
+              ariaLabel="设置分类"
+              layoutId="settings-tab-glide"
+              value={activeTab}
+              onChange={setActiveTab}
+              items={categories}
+            />
 
-            <div className="sw-card p-5 space-y-4">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={activeTab}
+                initial={isStatic ? false : { opacity: 0.4 }}
+                animate={{ opacity: 1 }}
+                exit={isStatic ? undefined : { opacity: 0.4 }}
+                transition={{ duration: durationFast, ease: MOTION_EASING }}
+                className="sw-card p-5 space-y-4"
+              >
               {activeTab === 'visual' && (
                 <>
                   <h3 className="text-lg font-bold">视觉显示与排版</h3>
@@ -467,7 +476,8 @@ export const AccessibilitySettingsPage: React.FC = () => {
                   </div>
                 </>
               )}
-            </div>
+              </motion.div>
+            </AnimatePresence>
           </div>
 
           {/* Right Live Preview Panel (5 cols) */}

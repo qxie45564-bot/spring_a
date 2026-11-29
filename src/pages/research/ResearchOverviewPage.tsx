@@ -7,10 +7,13 @@ import { useAppStore } from '../../store/useAppStore';
 import { AppShell } from '../../components/common/AppShell';
 import { DemoNoticeBar, TouchButton } from '../../components/common/DesignSystemPrimitives';
 import {
+  AmbientArchitecturalField,
+  AnimatePresence,
   AnimatedMetric,
   DataFlowPath,
   MOTION_EASING,
   ProbabilityBar,
+  SpotlightCard,
   useEffectiveMotion,
 } from '../../components/motion/MotionPrimitives';
 
@@ -90,7 +93,7 @@ const ARCHITECTURE_LAYERS: Array<{
 
 export const ResearchOverviewPage: React.FC = () => {
   const { navigate } = useAppStore();
-  const { isStatic, durationChart } = useEffectiveMotion();
+  const { isStatic, durationFast, durationChart } = useEffectiveMotion();
   const [flowDemoActive, setFlowDemoActive] = useState(false);
   const [selectedLayerIdx, setSelectedLayerIdx] = useState(0);
 
@@ -117,10 +120,10 @@ export const ResearchOverviewPage: React.FC = () => {
           formulaNote="模型基线：TouchIntent-Sim v0.9.2 / SpeechAdapter-Stub v0.4"
         />
 
-        {/* Top 8 Technical KPIs */}
+        {/* Top 8 Technical KPIs with SpotlightCard Depth */}
         <section aria-label="核心技术指标" className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
           {kpis.map((k) => (
-            <div key={k.label} className="sw-tech-card p-4 space-y-1">
+            <SpotlightCard key={k.label} techTone className="p-4 space-y-1">
               <p className="text-xs font-medium" style={{ color: 'var(--sw-text-secondary)' }}>
                 {k.label}
               </p>
@@ -130,13 +133,14 @@ export const ResearchOverviewPage: React.FC = () => {
                   {k.unit}
                 </span>
               </p>
-            </div>
+            </SpotlightCard>
           ))}
         </section>
 
         {/* Interactive 7-Layer Closed-Loop AI Architecture Pipeline */}
-        <section aria-label="AI技术架构流程图" className="sw-tech-card p-5 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+        <section aria-label="AI技术架构流程图" className="sw-tech-card relative overflow-hidden p-5 space-y-4">
+          <AmbientArchitecturalField variant="tech" />
+          <div className="relative z-10 flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-lg font-bold">春和有翼 · 七层闭环人工智能技术架构</h2>
               <p className="text-xs" style={{ color: 'var(--sw-text-secondary)' }}>
@@ -233,28 +237,38 @@ export const ResearchOverviewPage: React.FC = () => {
           </div>
 
           {/* Clickable Layer Inspector */}
-          {ARCHITECTURE_LAYERS[selectedLayerIdx] && (
-            <div className="p-4 rounded-[12px] border flex flex-wrap items-center justify-between gap-4 text-xs" style={{ borderColor: 'var(--sw-tech-border)', backgroundColor: 'var(--sw-bg)' }}>
-              <div className="space-y-1 flex-1 min-w-[260px]">
-                <p className="font-bold text-sm">
-                  当前节点详情：{ARCHITECTURE_LAYERS[selectedLayerIdx].title}
-                </p>
-                <p><strong>输入字段：</strong>{ARCHITECTURE_LAYERS[selectedLayerIdx].inputs}</p>
-                <p><strong>输出字段：</strong>{ARCHITECTURE_LAYERS[selectedLayerIdx].outputs}</p>
-                <p style={{ color: 'var(--sw-text-secondary)' }}>
-                  <strong>核心职责：</strong>{ARCHITECTURE_LAYERS[selectedLayerIdx].modelRole}
-                </p>
-              </div>
-              <TouchButton
-                size="compact"
-                variant="tech"
-                onClick={() => navigate(ARCHITECTURE_LAYERS[selectedLayerIdx].target)}
-                icon={<ArrowRight className="w-4 h-4" />}
+          <AnimatePresence mode="wait">
+            {ARCHITECTURE_LAYERS[selectedLayerIdx] && (
+              <motion.div
+                key={selectedLayerIdx}
+                initial={isStatic ? false : { opacity: 0.45 }}
+                animate={{ opacity: 1 }}
+                exit={isStatic ? undefined : { opacity: 0.45 }}
+                transition={{ duration: durationFast, ease: MOTION_EASING }}
+                className="relative z-10 p-4 rounded-[12px] border flex flex-wrap items-center justify-between gap-4 text-xs"
+                style={{ borderColor: 'var(--sw-tech-border)', backgroundColor: 'var(--sw-surface)' }}
               >
-                进入对应实验模块
-              </TouchButton>
-            </div>
-          )}
+                <div className="space-y-1 flex-1 min-w-[260px]">
+                  <p className="font-bold text-sm">
+                    当前节点详情：{ARCHITECTURE_LAYERS[selectedLayerIdx].title}
+                  </p>
+                  <p><strong>输入字段：</strong>{ARCHITECTURE_LAYERS[selectedLayerIdx].inputs}</p>
+                  <p><strong>输出字段：</strong>{ARCHITECTURE_LAYERS[selectedLayerIdx].outputs}</p>
+                  <p style={{ color: 'var(--sw-text-secondary)' }}>
+                    <strong>核心职责：</strong>{ARCHITECTURE_LAYERS[selectedLayerIdx].modelRole}
+                  </p>
+                </div>
+                <TouchButton
+                  size="compact"
+                  variant="tech"
+                  onClick={() => navigate(ARCHITECTURE_LAYERS[selectedLayerIdx].target)}
+                  icon={<ArrowRight className="w-4 h-4" />}
+                >
+                  进入对应实验模块
+                </TouchButton>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </section>
 
         {/* Charts Row: Mis-touch Trend + Multimodal Usage Distribution */}

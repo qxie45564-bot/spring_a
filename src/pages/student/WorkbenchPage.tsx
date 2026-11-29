@@ -31,6 +31,7 @@ import { TouchButton } from '../../components/common/DesignSystemPrimitives';
 import {
   HoldProgress,
   MOTION_EASING,
+  SegmentedGlideTabs,
   TouchFeedback,
   useEffectiveMotion,
 } from '../../components/motion/MotionPrimitives';
@@ -650,29 +651,17 @@ export const WorkbenchPage: React.FC = () => {
             >
               {/* Keyboard Tabs & Status + Simulation Helpers */}
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="键盘字符集切换">
-                  {KEYBOARD_TABS.map((t) => (
-                    <button
-                      key={t.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={tab === t.id}
-                      onClick={() => {
-                        setTab(t.id);
-                        setScanRowIdx(0);
-                        setScanColIdx(null);
-                      }}
-                      className="min-h-[42px] px-3.5 rounded-[10px] text-sm font-semibold border cursor-pointer"
-                      style={{
-                        backgroundColor: tab === t.id ? 'var(--sw-primary)' : 'var(--sw-bg)',
-                        color: tab === t.id ? 'var(--sw-primary-text)' : 'var(--sw-text)',
-                        borderColor: tab === t.id ? 'var(--sw-primary)' : 'var(--sw-border)',
-                      }}
-                    >
-                      {t.label}
-                    </button>
-                  ))}
-                </div>
+                <SegmentedGlideTabs
+                  ariaLabel="键盘字符集切换"
+                  layoutId="workbench-kb-glide"
+                  value={tab}
+                  onChange={(next) => {
+                    setTab(next);
+                    setScanRowIdx(0);
+                    setScanColIdx(null);
+                  }}
+                  items={KEYBOARD_TABS}
+                />
 
                 {/* Live Keyboard State Indicator + Hold Mode + Tech Preview */}
                 <div className="flex flex-wrap items-center gap-2">

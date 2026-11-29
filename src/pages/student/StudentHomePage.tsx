@@ -18,6 +18,15 @@ import { InputMode } from '../../types/platform';
 import { useAppStore } from '../../store/useAppStore';
 import { AppShell } from '../../components/common/AppShell';
 import { TouchButton } from '../../components/common/DesignSystemPrimitives';
+import {
+  AmbientArchitecturalField,
+  AnimatePresence,
+  EditorialReveal,
+  MOTION_EASING,
+  SpotlightCard,
+  useEffectiveMotion,
+} from '../../components/motion/MotionPrimitives';
+import { motion } from 'motion/react';
 
 const MODE_LABELS: Record<InputMode, string> = {
   adaptive_touch: '智能触控补偿输入',
@@ -30,28 +39,37 @@ const MODE_LABELS: Record<InputMode, string> = {
 export const StudentHomePage: React.FC = () => {
   const { user, navigate, activeInputMode, settings, records } = useAppStore();
   const [planModalOpen, setPlanModalOpen] = useState(false);
+  const { isStatic, durationFast } = useEffectiveMotion();
 
   return (
     <AppShell>
       <div className="max-w-6xl mx-auto space-y-6">
-        {/* Warm, calm welcome banner */}
+        {/* Warm, calm welcome banner with subtle architectural depth */}
         <section
           aria-label="欢迎与当前交互状态"
-          className="sw-card p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6"
+          className="sw-card relative overflow-hidden p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6"
           style={{ backgroundColor: 'var(--sw-surface-soft)' }}
         >
-          <div className="space-y-2">
-            <p className="text-sm font-semibold" style={{ color: 'var(--sw-primary-hover)' }}>
-              {user.displayName}，春和有翼已为你准备好稳定的学习环境
-            </p>
-            <h2 className="text-2xl sm:text-3xl font-bold leading-snug text-balance">
-              欢迎回来，今天想学习什么？
-            </h2>
-            <p className="text-base sm:text-lg" style={{ color: 'var(--sw-text-secondary)' }}>
-              你的个性化交互方案已准备就绪。
-            </p>
+          <AmbientArchitecturalField variant="warm" />
+          <div className="relative z-10 space-y-2">
+            <EditorialReveal delay={0.04}>
+              <div className="flex items-center gap-2 text-sm font-semibold" style={{ color: 'var(--sw-primary-hover)' }}>
+                <span className="w-5 h-px shrink-0" style={{ backgroundColor: 'var(--sw-primary)' }} aria-hidden="true" />
+                <span>{user.displayName}，春和有翼已为你准备好稳定的学习环境</span>
+              </div>
+            </EditorialReveal>
+            <EditorialReveal delay={0.1}>
+              <h2 className="text-2xl sm:text-3xl font-bold leading-snug text-balance">
+                欢迎回来，今天想学习什么？
+              </h2>
+            </EditorialReveal>
+            <EditorialReveal delay={0.16}>
+              <p className="text-base sm:text-lg" style={{ color: 'var(--sw-text-secondary)' }}>
+                你的个性化交互方案已准备就绪。
+              </p>
+            </EditorialReveal>
           </div>
-          <div className="flex flex-wrap gap-3 shrink-0">
+          <div className="relative z-10 flex flex-wrap gap-3 shrink-0">
             <TouchButton
               variant="secondary"
               size="standard"
@@ -71,10 +89,10 @@ export const StudentHomePage: React.FC = () => {
           </div>
         </section>
 
-        {/* Non-uniform hierarchical core function entry cards */}
+        {/* Non-uniform hierarchical core function entry cards (position-locked, zero jump) */}
         <section aria-label="核心学习与表达入口" className="grid grid-cols-1 lg:grid-cols-12 gap-5">
           {/* Primary Dominant Card: Intelligent Input Workbench (7 cols) */}
-          <div className="lg:col-span-7 sw-card p-6 sm:p-8 flex flex-col justify-between gap-6 group hover:border-[var(--sw-primary)] hover:shadow-md active:bg-[var(--sw-surface-soft)]">
+          <SpotlightCard liftOnHover={false} className="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-between gap-6 group hover:border-[var(--sw-primary)] active:bg-[var(--sw-surface-soft)]">
             <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-5">
               <div className="space-y-3 max-w-md">
                 <span className="text-sm font-semibold" style={{ color: 'var(--sw-primary)' }}>
@@ -120,7 +138,7 @@ export const StudentHomePage: React.FC = () => {
                 多模态混合输入
               </TouchButton>
             </div>
-          </div>
+          </SpotlightCard>
 
           {/* Right Column Stacked Asymmetric Cards (5 cols) */}
           <div className="lg:col-span-5 flex flex-col gap-5">
@@ -304,14 +322,25 @@ export const StudentHomePage: React.FC = () => {
       </div>
 
       {/* View My Interaction Plan Modal */}
-      {planModalOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="我的个性化交互方案"
-          className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4"
-        >
-          <div className="sw-card w-full max-w-lg p-6 space-y-4">
+      <AnimatePresence>
+        {planModalOpen && (
+          <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-label="我的个性化交互方案"
+            initial={isStatic ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={isStatic ? undefined : { opacity: 0 }}
+            transition={{ duration: durationFast, ease: MOTION_EASING }}
+            className="fixed inset-0 z-50 bg-black/45 backdrop-blur-[2px] flex items-center justify-center p-4"
+          >
+            <motion.div
+              initial={isStatic ? false : { opacity: 0, scale: 0.98 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={isStatic ? undefined : { opacity: 0, scale: 0.98 }}
+              transition={{ duration: durationFast, ease: MOTION_EASING }}
+              className="sw-card w-full max-w-lg p-6 space-y-4"
+            >
             <div className="flex items-center justify-between">
               <h3 className="text-xl font-bold">我的个性化交互方案</h3>
               <button
@@ -358,9 +387,10 @@ export const StudentHomePage: React.FC = () => {
                 完成查看
               </TouchButton>
             </div>
-          </div>
-        </div>
-      )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </AppShell>
   );
 };
