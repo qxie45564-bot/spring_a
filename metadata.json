@@ -1,0 +1,6 @@
+{
+  "name": "春和有翼 SpringWing AI",
+  "description": "春和有翼——基于多模态感知与意图识别的AI无障碍教育辅助平台，让每一种表达，都能被准确理解。",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

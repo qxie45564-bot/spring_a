@@ -1,0 +1,758 @@
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  CheckCircle2,
+  Download,
+  Layers,
+  Mic,
+  Play,
+  RotateCcw,
+  Sigma,
+  Upload,
+} from 'lucide-react';
+import {
+  DEMO_INTERACTION_PROFILES,
+  DEMO_MULTIMODAL_SCENARIOS,
+} from '../../services/mockData';
+import { getPresetFormulaSamples, parseSubjectFormula } from '../../engine/formulaSemantic';
+import { FormulaAstNode } from '../../types/platform';
+import { AppShell } from '../../components/common/AppShell';
+import {
+  DemoNoticeBar,
+  KaTeXFormula,
+  TouchButton,
+} from '../../components/common/DesignSystemPrimitives';
+
+/* ============================================================
+   1. Individual Interaction Ability Profile Center
+   ============================================================ */
+export const InteractionProfilesPage: React.FC = () => {
+  const [filterCalib, setFilterCalib] = useState<'all' | 'calibrated' | 'uncalibrated'>('all');
+  const [selectedCode, setSelectedCode] = useState(DEMO_INTERACTION_PROFILES[0].code);
+
+  const visibleProfiles = DEMO_INTERACTION_PROFILES.filter((p) =>
+    filterCalib === 'all' ? true : filterCalib === 'calibrated' ? p.calibrated : !p.calibrated
+  );
+  const profile =
+    DEMO_INTERACTION_PROFILES.find((p) => p.code === selectedCode) ?? DEMO_INTERACTION_PROFILES[0];
+
+  // Radar vertices (5 dimensions normalized 0..1)
+  const radarMetrics = [
+    { label: '轨迹稳定性', val: profile.trajectoryStability / 100 },
+    { label: '有效点击率', val: profile.validClickRate / 100 },
+    { label: '防抖保护需求', val: Math.min(1, profile.repeatTapRate / 30) },
+    { label: '语音辅助匹配', val: Math.max(0.2, 1 - profile.speechCer / 30) },
+    { label: '按压时长稳健度', val: Math.min(1, profile.meanDwellMs / 350) },
+  ];
+
+  const cx = 130;
+  const cy = 120;
+  const radius = 84;
+  const radarPoints = radarMetrics
+    .map((m, i) => {
+      const angle = (Math.PI * 2 * i) / radarMetrics.length - Math.PI / 2;
+      const r = radius * m.val;
+      return `${cx + r * Math.cos(angle)},${cy + r * Math.sin(angle)}`;
+    })
+    .join(' ');
+
+  return (
+    <AppShell>
+      <div className="max-w-[1440px] mx-auto space-y-4">
+        <DemoNoticeBar sourceLabel="个体交互能力画像中心 · 仅基于匿名编号（如 SW-U014）展示交互特征与适配方案，严禁用于推断智力水平、疾病严重程度或学习潜力。" />
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+          {/* Left Anonymous User List (3 cols) */}
+          <aside className="lg:col-span-3 sw-tech-card p-4 space-y-3">
+            <h2 className="text-base font-bold">匿名交互档案列表</h2>
+            <div className="flex flex-wrap gap-1.5">
+              {(
+                [
+                  ['all', '全部'],
+                  ['calibrated', '已校准'],
+                  ['uncalibrated', '待校准'],
+                ] as const
+              ).map(([f, label]) => (
+                <button
+                  key={f}
+                  type="button"
+                  onClick={() => setFilterCalib(f)}
+                  className="px-2.5 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer"
+                  style={{
+                    backgroundColor: filterCalib === f ? 'var(--sw-tech-nav)' : 'var(--sw-bg)',
+                    color: filterCalib === f ? '#FFFFFF' : 'var(--sw-text)',
+                    borderColor: 'var(--sw-tech-border)',
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            <div className="space-y-2">
+              {visibleProfiles.map((p) => {
+                const active = p.code === profile.code;
+                return (
+                  <button
+                    key={p.code}
+                    type="button"
+                    onClick={() => setSelectedCode(p.code)}
+                    className="w-full p-3 rounded-[10px] border text-left cursor-pointer space-y-1"
+                    style={{
+                      backgroundColor: active ? 'var(--sw-surface-soft)' : 'var(--sw-bg)',
+                      borderColor: active ? 'var(--sw-primary)' : 'var(--sw-tech-border)',
+                    }}
+                  >
+                    <div className="flex items-center justify-between text-xs font-mono font-bold">
+                      <span>{p.code}</span>
+                      <span>{p.calibrated ? '已校准' : '基线'}</span>
+                    </div>
+                    <p className="text-xs font-semibold">{p.primaryMode}</p>
+                    <p className="text-[11px]" style={{ color: 'var(--sw-text-secondary)' }}>
+                      {p.consent}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+          </aside>
+
+          {/* Center Feature Radar + Distribution Charts (5 cols) */}
+          <section className="lg:col-span-5 sw-tech-card p-5 space-y-4">
+            <div>
+              <h3 className="text-base font-bold">个体交互特征向量与分布 ({profile.code})</h3>
+              <p className="text-xs" style={{ color: 'var(--sw-text-secondary)' }}>
+                来源：DEMO_SIMULATED · 用于生成触控尺寸、防抖与多模态权重配置
+              </p>
+            </div>
+
+            <div className="flex justify-center">
+              <svg viewBox="0 0 260 245" className="w-64 h-60" role="img" aria-label="个体交互特征五维雷达图">
+                {[0.33, 0.66, 1].map((scale) => (
+                  <polygon
+                    key={scale}
+                    fill="none"
+                    stroke="var(--sw-tech-border)"
+                    points={radarMetrics
+                      .map((_, i) => {
+                        const a = (Math.PI * 2 * i) / radarMetrics.length - Math.PI / 2;
+                        return `${cx + radius * scale * Math.cos(a)},${cy + radius * scale * Math.sin(a)}`;
+                      })
+                      .join(' ')}
+                  />
+                ))}
+                <polygon
+                  fill="rgba(57, 125, 118, 0.25)"
+                  stroke="#397D76"
+                  strokeWidth="2.5"
+                  points={radarPoints}
+                />
+                {radarMetrics.map((m, i) => {
+                  const a = (Math.PI * 2 * i) / radarMetrics.length - Math.PI / 2;
+                  const lx = cx + (radius + 24) * Math.cos(a);
+                  const ly = cy + (radius + 18) * Math.sin(a);
+                  return (
+                    <text
+                      key={m.label}
+                      x={lx}
+                      y={ly}
+                      textAnchor="middle"
+                      fontSize="10"
+                      fontWeight="600"
+                      fill="var(--sw-text)"
+                    >
+                      {m.label}
+                    </text>
+                  );
+                })}
+              </svg>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs font-mono">
+              <div className="p-2.5 rounded-lg" style={{ backgroundColor: 'var(--sw-bg)' }}>
+                <span className="font-sans" style={{ color: 'var(--sw-text-secondary)' }}>点击位置偏差</span>
+                <p className="text-base font-bold">{profile.meanOffsetPx} px</p>
+              </div>
+              <div className="p-2.5 rounded-lg" style={{ backgroundColor: 'var(--sw-bg)' }}>
+                <span className="font-sans" style={{ color: 'var(--sw-text-secondary)' }}>有效点击比例</span>
+                <p className="text-base font-bold">{profile.validClickRate}%</p>
+              </div>
+              <div className="p-2.5 rounded-lg" style={{ backgroundColor: 'var(--sw-bg)' }}>
+                <span className="font-sans" style={{ color: 'var(--sw-text-secondary)' }}>重复触碰比例</span>
+                <p className="text-base font-bold">{profile.repeatTapRate}%</p>
+              </div>
+              <div className="p-2.5 rounded-lg" style={{ backgroundColor: 'var(--sw-bg)' }}>
+                <span className="font-sans" style={{ color: 'var(--sw-text-secondary)' }}>平均按压时长</span>
+                <p className="text-base font-bold">{profile.meanDwellMs} ms</p>
+              </div>
+              <div className="p-2.5 rounded-lg" style={{ backgroundColor: 'var(--sw-bg)' }}>
+                <span className="font-sans" style={{ color: 'var(--sw-text-secondary)' }}>任务完成耗时</span>
+                <p className="text-base font-bold">{profile.taskTimeSec} s</p>
+              </div>
+              <div className="p-2.5 rounded-lg" style={{ backgroundColor: 'var(--sw-bg)' }}>
+                <span className="font-sans" style={{ color: 'var(--sw-text-secondary)' }}>模拟语音 CER</span>
+                <p className="text-base font-bold">{profile.speechCer}%</p>
+              </div>
+            </div>
+          </section>
+
+          {/* Right Personalized Plan & History (4 cols) */}
+          <section className="lg:col-span-4 sw-tech-card p-5 space-y-4">
+            <h3 className="text-base font-bold">个体适配方案推荐</h3>
+            <dl className="space-y-2 text-xs">
+              {[
+                ['推荐按键尺寸', profile.recommendation.keySize],
+                ['推荐有效触控区', profile.recommendation.effectiveZone],
+                ['防抖过滤阈值', profile.recommendation.debounceMs],
+                ['长按确认时长', profile.recommendation.longPressMs],
+                ['候选确认策略', profile.recommendation.confirmStrategy],
+                ['输入方式推荐', profile.recommendation.modeAdvice],
+              ].map(([k, v]) => (
+                <div key={k} className="flex justify-between gap-2 py-2 border-b" style={{ borderColor: 'var(--sw-tech-border)' }}>
+                  <dt style={{ color: 'var(--sw-text-secondary)' }}>{k}</dt>
+                  <dd className="font-semibold text-right">{v}</dd>
+                </div>
+              ))}
+            </dl>
+
+            <div className="space-y-2 pt-1">
+              <h4 className="text-xs font-bold">个体参数更新与用户确认记录</h4>
+              {profile.history.map((h, i) => (
+                <div key={i} className="p-2.5 rounded-lg text-xs space-y-0.5" style={{ backgroundColor: 'var(--sw-bg)' }}>
+                  <div className="flex justify-between font-mono">
+                    <span>{h.date}</span>
+                    <span>{h.version} · {h.confirmed}</span>
+                  </div>
+                  <p>{h.change}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+        </div>
+      </div>
+    </AppShell>
+  );
+};
+
+/* ============================================================
+   2. Multimodal Fusion Decision Center
+   ============================================================ */
+export const MultimodalFusionPage: React.FC = () => {
+  const [scenarioIdx, setScenarioIdx] = useState(0);
+  const [confirmedChoice, setConfirmedChoice] = useState('');
+  const sc = DEMO_MULTIMODAL_SCENARIOS[scenarioIdx];
+
+  return (
+    <AppShell>
+      <div className="max-w-[1440px] mx-auto space-y-4">
+        <DemoNoticeBar
+          sourceLabel="多模态融合决策中心 · 展示触控、语音、辅助开关在不同可靠性条件下的动态权重分配与安全候选策略（DEMO 模拟场景）。"
+          formulaNote="策略：冲突或低置信度时必须弹出用户确认"
+        />
+
+        {/* Scenario Switcher */}
+        <section className="sw-tech-card p-4 flex flex-wrap gap-2">
+          {DEMO_MULTIMODAL_SCENARIOS.map((item, idx) => (
+            <TouchButton
+              key={item.scenarioId}
+              size="compact"
+              variant={scenarioIdx === idx ? 'tech' : 'secondary'}
+              onClick={() => {
+                setScenarioIdx(idx);
+                setConfirmedChoice('');
+              }}
+            >
+              {item.scenarioTitle}
+            </TouchButton>
+          ))}
+        </section>
+
+        {/* Top 3 Modality Sources */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {[
+            { title: '触控模态 (Touch)', data: sc.touch },
+            { title: '语音模态 (Speech)', data: sc.voice },
+            { title: '辅助动作模态 (Switch)', data: sc.switchAction },
+          ].map((m) => (
+            <div key={m.title} className="sw-tech-card p-4 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-bold">{m.title}</h3>
+                <span
+                  className="text-xs font-semibold"
+                  style={{ color: m.data.available ? 'var(--sw-success)' : 'var(--sw-disabled)' }}
+                >
+                  {m.data.available ? '● 通道可用' : '○ 未激活'}
+                </span>
+              </div>
+              <p className="text-xs" style={{ color: 'var(--sw-text-secondary)' }}>
+                原始信号：{m.data.rawSignal}
+              </p>
+              <div className="flex justify-between text-xs font-mono pt-1">
+                <span>候选：{m.data.candidate}</span>
+                <span>置信度 {(m.data.confidence * 100).toFixed(0)}%</span>
+              </div>
+              <div className="space-y-1">
+                <div className="flex justify-between text-xs font-mono">
+                  <span>融合权重</span>
+                  <span>{(m.data.weight * 100).toFixed(0)}%</span>
+                </div>
+                <div className="h-2.5 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--sw-bg)' }}>
+                  <div
+                    className="h-full rounded-full"
+                    style={{ width: `${Math.round(m.data.weight * 100)}%`, backgroundColor: '#4F7FA8' }}
+                  />
+                </div>
+              </div>
+              <p className="text-[11px]" style={{ color: 'var(--sw-text-secondary)' }}>
+                状态：{m.data.status}
+              </p>
+            </div>
+          ))}
+        </div>
+
+        {/* Middle Fusion Flow + Final Candidates */}
+        <section className="sw-tech-card p-5 space-y-4">
+          <div className="flex items-center gap-2 font-bold text-base">
+            <Layers className="w-5 h-5" style={{ color: 'var(--sw-primary)' }} />
+            <span>多模态融合推理链路</span>
+          </div>
+          <div className="p-3.5 rounded-[10px] text-xs font-semibold overflow-x-auto whitespace-nowrap" style={{ backgroundColor: 'var(--sw-surface-soft)' }}>
+            各模态原始数据 → 独立特征提取 → 个体能力特征匹配 → 通道可靠性评估 → 动态权重融合决策 → 最终候选生成 → 用户确认 → 表达输出
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div className="p-4 rounded-[12px] border space-y-2" style={{ borderColor: 'var(--sw-tech-border)', backgroundColor: 'var(--sw-bg)' }}>
+              <p className="text-sm font-bold">当前决策策略（延迟 {sc.fusionLatencyMs} ms）</p>
+              <p className="text-sm" style={{ color: 'var(--sw-text-secondary)' }}>
+                {sc.decisionStrategy}
+              </p>
+              <p className="text-xs font-mono">
+                是否需要用户二次确认：{sc.requiresConfirmation ? '是（安全拦截自动猜测）' : '否（高置信建议）'}
+              </p>
+            </div>
+
+            <div className="p-4 rounded-[12px] border space-y-3" style={{ borderColor: 'var(--sw-tech-border)', backgroundColor: 'var(--sw-bg)' }}>
+              <p className="text-sm font-bold">融合输出候选与用户确认</p>
+              <div className="flex flex-wrap gap-2">
+                {sc.fusedCandidates.map((c) => (
+                  <TouchButton
+                    key={c.label}
+                    size="compact"
+                    variant={confirmedChoice === c.label ? 'primary' : 'secondary'}
+                    onClick={() => setConfirmedChoice(c.label)}
+                  >
+                    {c.label} · {(c.score * 100).toFixed(0)}%
+                  </TouchButton>
+                ))}
+              </div>
+              {confirmedChoice && (
+                <p className="text-xs font-semibold" style={{ color: 'var(--sw-success)' }}>
+                  ✓ 已确认最终输出：{confirmedChoice}（反馈已记录至个体门控先验）
+                </p>
+              )}
+            </div>
+          </div>
+        </section>
+      </div>
+    </AppShell>
+  );
+};
+
+/* ============================================================
+   3. Personalized Speech Model Center
+   ============================================================ */
+const SPEECH_SAMPLES = [
+  {
+    id: 'sp-1',
+    label: '样本 1：二次方程口述',
+    reference: 'x平方加二x减三等于零',
+    baseline: 'x平房加而x减散等语零',
+    personalized: 'x平方加二x减三等于零',
+    cerBase: 27.3,
+    cerAdapt: 0.0,
+    werBase: 40.0,
+    werAdapt: 0.0,
+  },
+  {
+    id: 'sp-2',
+    label: '样本 2：牛顿第二定律',
+    reference: '物体加速度与合外力成正比',
+    baseline: '无题家速度与和外立成正比',
+    personalized: '物体加速度与合外力成正比',
+    cerBase: 33.3,
+    cerAdapt: 0.0,
+    werBase: 50.0,
+    werAdapt: 0.0,
+  },
+  {
+    id: 'sp-3',
+    label: '样本 3：课堂操作请求',
+    reference: '请帮我放大按键间距',
+    baseline: '清帮我放打安件间聚',
+    personalized: '请帮我放大按键间距',
+    cerBase: 44.4,
+    cerAdapt: 0.0,
+    werBase: 60.0,
+    werAdapt: 0.0,
+  },
+];
+
+export const SpeechModelPage: React.FC = () => {
+  const [sampleIdx, setSampleIdx] = useState(0);
+  const [recognizing, setRecognizing] = useState(false);
+  const [confirmed, setConfirmed] = useState(false);
+  const melCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const sample = SPEECH_SAMPLES[sampleIdx];
+
+  useEffect(() => {
+    const canvas = melCanvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+    const cols = 48;
+    const rows = 20;
+    const cw = w / cols;
+    const rh = h / rows;
+    for (let c = 0; c < cols; c++) {
+      for (let r = 0; r < rows; r++) {
+        // Deterministic pseudo-Mel spectrogram energy distribution
+        const energy =
+          Math.exp(-Math.pow((r - (rows - 6 - Math.sin(c * 0.35 + sampleIdx) * 4)) / 4.5, 2)) *
+          (0.45 + 0.55 * Math.abs(Math.sin(c * 0.6 + r * 0.25 + sampleIdx)));
+        const teal = Math.round(60 + energy * 170);
+        ctx.fillStyle = `rgb(${Math.round(28 + energy * 45)}, ${teal}, ${Math.round(90 + energy * 110)})`;
+        ctx.fillRect(c * cw, r * rh, cw - 0.5, rh - 0.5);
+      }
+    }
+  }, [sampleIdx]);
+
+  const renderCharDiff = (text: string, refText: string) => {
+    return text.split('').map((ch, idx) => {
+      const refCh = refText[idx];
+      const isDiff = ch !== refCh;
+      return (
+        <span
+          key={idx}
+          className={isDiff ? 'px-0.5 rounded font-bold underline' : ''}
+          style={isDiff ? { backgroundColor: 'rgba(184, 61, 61, 0.16)', color: 'var(--sw-error)' } : undefined}
+          title={isDiff ? `替换错误：期望“${refCh ?? ''}”` : '准确匹配'}
+        >
+          {ch}
+        </span>
+      );
+    });
+  };
+
+  return (
+    <AppShell>
+      <div className="max-w-[1440px] mx-auto space-y-4">
+        <DemoNoticeBar
+          sourceLabel="个性化语音模型中心 · 展示非标准语音从基线模型到个体化适配模型的识别差异与声学可视化（前端模拟流程，后端 GPU 适配接口已预留）。"
+          formulaNote="基线参照：Whisper-Small / Conformer 结构映射（待接入真实训练服务）"
+        />
+
+        {/* Top Model Metadata Strip */}
+        <section className="sw-tech-card p-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-xs">
+          <div>
+            <span style={{ color: 'var(--sw-text-secondary)' }}>当前语音模型</span>
+            <p className="font-bold mt-0.5">Dysarthria-Adapter (Sim)</p>
+          </div>
+          <div>
+            <span style={{ color: 'var(--sw-text-secondary)' }}>基线模型版本</span>
+            <p className="font-mono font-bold mt-0.5">Baseline-ASR-v1.0</p>
+          </div>
+          <div>
+            <span style={{ color: 'var(--sw-text-secondary)' }}>个体适配版本</span>
+            <p className="font-mono font-bold mt-0.5">LoRA-SW-U014-Sim</p>
+          </div>
+          <div>
+            <span style={{ color: 'var(--sw-text-secondary)' }}>已授权样本数</span>
+            <p className="font-mono font-bold mt-0.5">68 条 (DEMO)</p>
+          </div>
+          <div>
+            <span style={{ color: 'var(--sw-text-secondary)' }}>当前推理状态</span>
+            <p className="font-bold mt-0.5" style={{ color: 'var(--sw-success)' }}>
+              {recognizing ? '模拟推理中...' : '前端模拟就绪'}
+            </p>
+          </div>
+          <div>
+            <span style={{ color: 'var(--sw-text-secondary)' }}>运行环境</span>
+            <p className="font-bold mt-0.5">Web 模拟（预留 FastAPI）</p>
+          </div>
+        </section>
+
+        {/* Controls */}
+        <section className="sw-tech-card p-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap gap-2">
+            {SPEECH_SAMPLES.map((s, idx) => (
+              <TouchButton
+                key={s.id}
+                size="compact"
+                variant={sampleIdx === idx ? 'tech' : 'secondary'}
+                onClick={() => {
+                  setSampleIdx(idx);
+                  setConfirmed(false);
+                }}
+              >
+                {s.label}
+              </TouchButton>
+            ))}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <TouchButton
+              size="compact"
+              variant="primary"
+              onClick={() => {
+                setRecognizing(true);
+                window.setTimeout(() => setRecognizing(false), 450);
+              }}
+              icon={<Play className="w-4 h-4" />}
+            >
+              运行识别对比
+            </TouchButton>
+            <TouchButton size="compact" variant="secondary" icon={<Mic className="w-4 h-4" />}>
+              录制测试语音（模拟）
+            </TouchButton>
+            <TouchButton size="compact" variant="secondary" icon={<Upload className="w-4 h-4" />}>
+              上传授权样本（预留）
+            </TouchButton>
+          </div>
+        </section>
+
+        {/* Waveform + Mel Spectrogram */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <section className="sw-tech-card p-4 space-y-2">
+            <h3 className="text-sm font-bold">原始语音时域波形 (16 kHz PCM · 模拟样本)</h3>
+            <svg viewBox="0 0 500 120" className="w-full h-32 rounded-lg" style={{ backgroundColor: 'var(--sw-bg)' }}>
+              <line x1="0" y1="60" x2="500" y2="60" stroke="var(--sw-tech-border)" />
+              {Array.from({ length: 64 }).map((_, i) => {
+                const amp = 10 + Math.abs(Math.sin(i * 0.42 + sampleIdx) * Math.cos(i * 0.17)) * 44;
+                return (
+                  <rect
+                    key={i}
+                    x={i * 7.8 + 2}
+                    y={60 - amp}
+                    width="4"
+                    height={amp * 2}
+                    rx="2"
+                    fill="#397D76"
+                  />
+                );
+              })}
+            </svg>
+          </section>
+
+          <section className="sw-tech-card p-4 space-y-2">
+            <h3 className="text-sm font-bold">80 维 Mel 频谱热力图（纵轴：频率通道 / 横轴：帧序列）</h3>
+            <canvas
+              ref={melCanvasRef}
+              width={500}
+              height={128}
+              className="w-full h-32 rounded-lg border"
+              style={{ borderColor: 'var(--sw-tech-border)' }}
+            />
+          </section>
+        </div>
+
+        {/* 3-Column Comparison: Baseline vs Personalized vs Reference */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="sw-tech-card p-4 space-y-2">
+            <p className="text-xs font-bold" style={{ color: 'var(--sw-error)' }}>
+              第一列：基线模型识别结果（差异高亮）
+            </p>
+            <p className="text-lg font-medium leading-relaxed">
+              {renderCharDiff(sample.baseline, sample.reference)}
+            </p>
+            <p className="text-xs font-mono" style={{ color: 'var(--sw-text-secondary)' }}>
+              CER: {sample.cerBase}% · WER: {sample.werBase}%
+            </p>
+          </div>
+
+          <div className="sw-tech-card p-4 space-y-2" style={{ borderColor: 'var(--sw-primary)' }}>
+            <p className="text-xs font-bold" style={{ color: 'var(--sw-primary)' }}>
+              第二列：个性化适配模型结果（模拟输出）
+            </p>
+            <p className="text-lg font-bold leading-relaxed">
+              {renderCharDiff(sample.personalized, sample.reference)}
+            </p>
+            <p className="text-xs font-mono" style={{ color: 'var(--sw-success)' }}>
+              CER: {sample.cerAdapt}% · WER: {sample.werAdapt}% · 延迟 26ms
+            </p>
+          </div>
+
+          <div className="sw-tech-card p-4 space-y-3">
+            <p className="text-xs font-bold">第三列：用户确认参考文本</p>
+            <p className="text-lg font-bold">{sample.reference}</p>
+            <TouchButton
+              size="compact"
+              variant={confirmed ? 'soft' : 'primary'}
+              onClick={() => setConfirmed(true)}
+              icon={<CheckCircle2 className="w-4 h-4" />}
+            >
+              {confirmed ? '已确认参考文本' : '确认并记录反馈'}
+            </TouchButton>
+          </div>
+        </div>
+      </div>
+    </AppShell>
+  );
+};
+
+/* ============================================================
+   4. Subject Semantic Conversion Engine (4-Stage AST Viewer)
+   ============================================================ */
+export const SemanticEnginePage: React.FC = () => {
+  const [rawText, setRawText] = useState('x平方加二x减三等于零');
+  const [parsed, setParsed] = useState(() => parseSubjectFormula('x平方加二x减三等于零'));
+  const [selectedAstNode, setSelectedAstNode] = useState<FormulaAstNode | null>(null);
+
+  const renderAstTree = (node: FormulaAstNode, depth = 0) => {
+    const active = selectedAstNode?.id === node.id;
+    return (
+      <div key={node.id} style={{ marginLeft: `${depth * 18}px` }} className="space-y-1.5 mt-1.5">
+        <button
+          type="button"
+          onClick={() => setSelectedAstNode(node)}
+          className="px-3 py-1.5 rounded-lg border text-xs font-mono cursor-pointer inline-flex items-center gap-2"
+          style={{
+            backgroundColor: active ? 'var(--sw-tech-nav)' : 'var(--sw-bg)',
+            color: active ? '#FFFFFF' : 'var(--sw-text)',
+            borderColor: active ? 'var(--sw-accent)' : 'var(--sw-tech-border)',
+          }}
+        >
+          <span className="font-bold">{node.type}</span>
+          <span>· {node.label}</span>
+        </button>
+        {node.children?.map((child) => renderAstTree(child, depth + 1))}
+      </div>
+    );
+  };
+
+  return (
+    <AppShell>
+      <div className="max-w-[1440px] mx-auto space-y-4">
+        <DemoNoticeBar
+          sourceLabel="学科语义转换引擎 · 真实运行前端规则与递归语法树解析，完整呈现口语表达到抽象语法树及 LaTeX/MathML 的四阶段转换。"
+          formulaNote={`解析耗时：${parsed.parseTimeMs} ms`}
+        />
+
+        <div className="grid grid-cols-1 lg:grid-cols-4 gap-4 items-start">
+          {/* Stage 1: Raw Input */}
+          <section className="sw-tech-card p-4 space-y-3">
+            <h2 className="text-sm font-bold">第一阶段：原始用户输入</h2>
+            <textarea
+              rows={3}
+              value={rawText}
+              onChange={(e) => setRawText(e.target.value)}
+              className="w-full p-3 rounded-[10px] border text-sm"
+              style={{ borderColor: 'var(--sw-tech-border)', backgroundColor: 'var(--sw-bg)' }}
+            />
+            <TouchButton
+              size="compact"
+              variant="tech"
+              className="w-full"
+              onClick={() => {
+                const res = parseSubjectFormula(rawText);
+                setParsed(res);
+                setSelectedAstNode(res.ast);
+              }}
+              icon={<Sigma className="w-4 h-4" />}
+            >
+              运行语义解析
+            </TouchButton>
+            <div className="space-y-1.5 pt-2">
+              <p className="text-xs font-semibold" style={{ color: 'var(--sw-text-secondary)' }}>测试样例：</p>
+              {getPresetFormulaSamples().map((s) => (
+                <button
+                  key={s.input}
+                  type="button"
+                  onClick={() => {
+                    setRawText(s.input);
+                    const res = parseSubjectFormula(s.input, s.subject);
+                    setParsed(res);
+                    setSelectedAstNode(res.ast);
+                  }}
+                  className="w-full text-left text-xs p-2 rounded border cursor-pointer"
+                  style={{ borderColor: 'var(--sw-tech-border)', backgroundColor: 'var(--sw-bg)' }}
+                >
+                  {s.label}
+                </button>
+              ))}
+            </div>
+          </section>
+
+          {/* Stage 2: Lexical Tokens */}
+          <section className="sw-tech-card p-4 space-y-3">
+            <h2 className="text-sm font-bold">第二阶段：学科词元识别 ({parsed.tokens.length})</h2>
+            <div className="space-y-2 max-h-[380px] overflow-y-auto">
+              {parsed.tokens.map((tok) => (
+                <div
+                  key={tok.id}
+                  className="p-2.5 rounded-lg border text-xs flex items-center justify-between"
+                  style={{ borderColor: 'var(--sw-tech-border)', backgroundColor: 'var(--sw-bg)' }}
+                >
+                  <span>
+                    “{tok.raw}” → <strong>{tok.symbol}</strong>
+                  </span>
+                  <span className="font-mono opacity-75">{tok.tokenType}</span>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* Stage 3: Formula AST */}
+          <section className="sw-tech-card p-4 space-y-3">
+            <h2 className="text-sm font-bold">第三阶段：公式抽象语法树 (AST)</h2>
+            <div className="max-h-[300px] overflow-auto p-2 rounded-lg" style={{ backgroundColor: 'var(--sw-surface-soft)' }}>
+              {renderAstTree(parsed.ast)}
+            </div>
+            {selectedAstNode && (
+              <div className="p-3 rounded-lg border text-xs font-mono space-y-1" style={{ borderColor: 'var(--sw-tech-border)', backgroundColor: 'var(--sw-bg)' }}>
+                <div>节点类型：{selectedAstNode.type}</div>
+                <div>节点标签：{selectedAstNode.label}</div>
+                <div>子公式 LaTeX：{selectedAstNode.latex}</div>
+              </div>
+            )}
+          </section>
+
+          {/* Stage 4: Standardized Formula Output */}
+          <section className="sw-tech-card p-4 space-y-3">
+            <h2 className="text-sm font-bold">第四阶段：标准化公式输出</h2>
+            <div className="p-4 rounded-xl border text-center text-xl overflow-x-auto" style={{ borderColor: 'var(--sw-primary)', backgroundColor: 'var(--sw-bg)' }}>
+              <KaTeXFormula latex={parsed.latex} displayMode />
+            </div>
+            <div className="space-y-1.5 text-xs">
+              <p className="font-semibold">LaTeX 源码：</p>
+              <pre className="p-2.5 rounded-lg font-mono overflow-x-auto" style={{ backgroundColor: 'var(--sw-bg)' }}>
+                {parsed.latex}
+              </pre>
+              <p className="font-semibold">MathML 结构：</p>
+              <pre className="p-2.5 rounded-lg font-mono overflow-x-auto text-[11px]" style={{ backgroundColor: 'var(--sw-bg)' }}>
+                {parsed.mathml}
+              </pre>
+            </div>
+            <TouchButton
+              size="compact"
+              variant="secondary"
+              className="w-full"
+              onClick={() => {
+                const blob = new Blob([JSON.stringify(parsed, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'formula-ast.json';
+                a.click();
+                URL.revokeObjectURL(url);
+              }}
+              icon={<Download className="w-4 h-4" />}
+            >
+              导出 AST 与结构 JSON
+            </TouchButton>
+          </section>
+        </div>
+      </div>
+    </AppShell>
+  );
+};

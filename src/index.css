@@ -1,0 +1,180 @@
+@import "tailwindcss";
+@import "katex/dist/katex.min.css";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  /* Accessibility Dynamic Controls */
+  --sw-font-scale: 1;
+  --sw-btn-size: 64px;
+  --sw-btn-gap: 14px;
+  --sw-line-height: 1.65;
+
+  /* Student Theme Tokens (Default Warm Accessible Light) */
+  --sw-bg: #F4F7F5;
+  --sw-surface: #FFFFFF;
+  --sw-surface-soft: #E7F1ED;
+  --sw-surface-muted: #ECF2EE;
+  --sw-primary: #397D76;
+  --sw-primary-hover: #28645E;
+  --sw-primary-text: #FFFFFF;
+  --sw-accent: #E8B36C;
+  --sw-text: #182D35;
+  --sw-text-secondary: #53656C;
+  --sw-border: #DCE6E1;
+
+  /* Research / Management Tech Tokens */
+  --sw-tech-bg: #F5F7FA;
+  --sw-tech-nav: #263D52;
+  --sw-tech-blue: #4F7FA8;
+  --sw-tech-muted: #839BB0;
+  --sw-tech-highlight: #27845E;
+  --sw-tech-border: #D8E0E8;
+
+  /* Semantic State Tokens (always paired with icon + text) */
+  --sw-success: #27845E;
+  --sw-warning: #B7791F;
+  --sw-error: #B83D3D;
+  --sw-info: #3976A8;
+  --sw-disabled: #AAB5BC;
+}
+
+.dark {
+  --sw-bg: #0F171A;
+  --sw-surface: #162226;
+  --sw-surface-soft: #1E3230;
+  --sw-surface-muted: #1A282C;
+  --sw-primary: #4CA198;
+  --sw-primary-hover: #3B8A82;
+  --sw-primary-text: #091414;
+  --sw-accent: #E8B36C;
+  --sw-text: #EDF3F1;
+  --sw-text-secondary: #A9BBC0;
+  --sw-border: #2B3D42;
+
+  --sw-tech-bg: #0E151D;
+  --sw-tech-nav: #132231;
+  --sw-tech-blue: #6899C2;
+  --sw-tech-muted: #8CA2B8;
+  --sw-tech-highlight: #38A87A;
+  --sw-tech-border: #253342;
+}
+
+.high-contrast {
+  --sw-bg: #000000;
+  --sw-surface: #0A0A0A;
+  --sw-surface-soft: #142824;
+  --sw-surface-muted: #171717;
+  --sw-primary: #4FE3D2;
+  --sw-primary-hover: #7CF0E3;
+  --sw-primary-text: #000000;
+  --sw-accent: #FFD166;
+  --sw-text: #FFFFFF;
+  --sw-text-secondary: #E0E0E0;
+  --sw-border: #FFFFFF;
+
+  --sw-tech-bg: #000000;
+  --sw-tech-nav: #0B1926;
+  --sw-tech-blue: #7CC0FF;
+  --sw-tech-muted: #D0DCE8;
+  --sw-tech-highlight: #5CE6A0;
+  --sw-tech-border: #FFFFFF;
+
+  --sw-success: #5CE6A0;
+  --sw-warning: #FFD166;
+  --sw-error: #FF6B6B;
+  --sw-info: #7CC0FF;
+}
+
+.low-stimulus {
+  --sw-bg: #F3F5F4;
+  --sw-surface: #FAFAFA;
+  --sw-surface-soft: #E9EFEC;
+  --sw-surface-muted: #EDF1EF;
+  --sw-primary: #4D7470;
+  --sw-primary-hover: #3D5F5B;
+  --sw-primary-text: #FFFFFF;
+  --sw-accent: #C7A67B;
+  --sw-text: #273539;
+  --sw-text-secondary: #5B6A6F;
+  --sw-border: #DCE2DF;
+}
+
+@layer base {
+  html {
+    font-family: "Noto Sans SC", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: var(--sw-bg);
+    color: var(--sw-text);
+    font-size: calc(16px * var(--sw-font-scale));
+    line-height: var(--sw-line-height);
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--sw-bg);
+    color: var(--sw-text);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .font-mono,
+  code,
+  pre,
+  .tabular-nums {
+    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  *:focus-visible {
+    outline: 3px solid var(--sw-accent);
+    outline-offset: 2px;
+  }
+}
+
+.focus-strong *:focus-visible {
+  outline: 4px solid #E8B36C !important;
+  outline-offset: 3px !important;
+  box-shadow: 0 0 0 6px rgba(57, 125, 118, 0.28) !important;
+}
+
+.reduce-motion *,
+.reduce-motion *::before,
+.reduce-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.sw-touch-btn {
+  min-width: var(--sw-btn-size);
+  min-height: var(--sw-btn-size);
+}
+
+.sw-card {
+  background-color: var(--sw-surface);
+  border: 1px solid var(--sw-border);
+  border-radius: 16px;
+  box-shadow: 0 1px 3px rgba(24, 45, 53, 0.04);
+}
+
+.sw-tech-card {
+  background-color: var(--sw-surface);
+  border: 1px solid var(--sw-tech-border);
+  border-radius: 14px;
+  box-shadow: 0 1px 3px rgba(38, 61, 82, 0.05);
+}
+
+.text-balance {
+  text-wrap: balance;
+}
