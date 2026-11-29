@@ -27,6 +27,7 @@ import {
   SegmentedGlideTabs,
   useEffectiveMotion,
 } from '../components/motion/MotionPrimitives';
+import { InteractiveWingNetwork } from '../components/motion/InteractiveWingNetwork';
 import { apiService } from '../services/apiService';
 
 export const LoginPage: React.FC = () => {
@@ -198,116 +199,9 @@ export const LoginPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Original Abstract Wing + Signal Trajectory + Neural Growth SVG */}
+          {/* Meez-inspired Interactive Dynamic Line & Node Neural Wing Network */}
           <div className="xl:col-span-5 flex justify-center">
-            <svg
-              viewBox="0 0 320 260"
-              className="w-full max-w-[300px] h-auto"
-              role="img"
-              aria-label="春和有翼抽象羽翼与数字交互轨迹视觉图形"
-            >
-              <rect
-                x="12"
-                y="12"
-                width="296"
-                height="236"
-                rx="28"
-                fill="var(--sw-surface)"
-                stroke="var(--sw-border)"
-                strokeWidth="1.5"
-              />
-              {/* Soft organic sunrise / growth arc */}
-              <motion.circle
-                cx="222"
-                cy="86"
-                r="46"
-                fill="var(--sw-accent)"
-                fillOpacity="0.18"
-                initial={isStatic || skipIntro ? false : { opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ duration: 0.45, delay: 0.25 }}
-              />
-              {/* Primary abstract wing curves (one-shot draw from center outward) */}
-              <motion.path
-                d="M48 192 C72 120, 128 76, 250 66 C222 126, 174 162, 108 172"
-                fill="none"
-                stroke="var(--sw-primary)"
-                strokeWidth="4.5"
-                strokeLinecap="round"
-                initial={isStatic || skipIntro ? false : { pathLength: 0, opacity: 0.2 }}
-                animate={{ pathLength: 1, opacity: 1 }}
-                transition={{ duration: 0.7, delay: 0.2, ease: MOTION_EASING }}
-              />
-              <motion.path
-                d="M66 210 C118 198, 184 166, 238 118"
-                fill="none"
-                stroke="var(--sw-accent)"
-                strokeWidth="3.5"
-                strokeLinecap="round"
-                initial={isStatic || skipIntro ? false : { pathLength: 0, opacity: 0.2 }}
-                animate={{ pathLength: 1, opacity: 1 }}
-                transition={{ duration: 0.65, delay: 0.32, ease: MOTION_EASING }}
-              />
-              {/* Subtle trajectory grid lines */}
-              <path
-                d="M54 146 Q 140 120 250 146"
-                fill="none"
-                stroke="var(--sw-primary)"
-                strokeWidth="1.5"
-                strokeDasharray="5 5"
-                opacity="0.5"
-              />
-              {/* Interaction intent nodes */}
-              <motion.circle
-                cx="108"
-                cy="172"
-                r="7"
-                fill="var(--sw-primary)"
-                initial={isStatic || skipIntro ? false : { opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ duration: 0.25, delay: 0.1 }}
-              />
-              <motion.circle
-                cx="164"
-                cy="120"
-                r="6"
-                fill="var(--sw-accent)"
-                initial={isStatic || skipIntro ? false : { opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ duration: 0.25, delay: 0.55 }}
-              />
-              <motion.circle
-                cx="250"
-                cy="66"
-                r="8"
-                fill="var(--sw-primary)"
-                initial={isStatic || skipIntro ? false : { opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ duration: 0.25, delay: 0.72 }}
-              />
-              <motion.circle
-                cx="238"
-                cy="118"
-                r="5"
-                fill="var(--sw-primary)"
-                opacity="0.7"
-                initial={isStatic || skipIntro ? false : { opacity: 0 }}
-                animate={{ opacity: 0.7 }}
-                transition={{ duration: 0.25, delay: 0.8 }}
-              />
-              <motion.text
-                x="48"
-                y="228"
-                fontSize="12"
-                fill="var(--sw-text-secondary)"
-                fontWeight="600"
-                initial={isStatic || skipIntro ? false : { opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ duration: 0.3, delay: 0.9 }}
-              >
-                感知 · 建模 · 识别 · 表达
-              </motion.text>
-            </svg>
+            <InteractiveWingNetwork skipAnimation={skipIntro} />
           </div>
         </div>
 
