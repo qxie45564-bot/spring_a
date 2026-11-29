@@ -195,14 +195,14 @@ export const InteractiveWingNetwork: React.FC<{
         ctx.moveTo(a.x, a.y);
         ctx.lineTo(b.x, b.y);
         if (isWingEdge) {
-          ctx.strokeStyle = isHighlightedStage ? 'rgba(40, 100, 94, 0.9)' : 'rgba(57, 125, 118, 0.58)';
-          ctx.lineWidth = isHighlightedStage ? 2.4 : 1.85;
+          ctx.strokeStyle = isHighlightedStage ? 'rgba(32, 90, 84, 0.94)' : 'rgba(57, 125, 118, 0.68)';
+          ctx.lineWidth = isHighlightedStage ? 2.5 : 1.9;
         } else if (isArcEdge) {
-          ctx.strokeStyle = isHighlightedStage ? 'rgba(216, 152, 68, 0.9)' : 'rgba(232, 179, 108, 0.64)';
-          ctx.lineWidth = isHighlightedStage ? 2.1 : 1.5;
+          ctx.strokeStyle = isHighlightedStage ? 'rgba(212, 144, 54, 0.92)' : 'rgba(224, 164, 84, 0.72)';
+          ctx.lineWidth = isHighlightedStage ? 2.2 : 1.6;
         } else {
-          ctx.strokeStyle = 'rgba(79, 127, 168, 0.26)';
-          ctx.lineWidth = 1;
+          ctx.strokeStyle = 'rgba(79, 127, 168, 0.36)';
+          ctx.lineWidth = 1.1;
         }
         ctx.stroke();
 
@@ -212,9 +212,9 @@ export const InteractiveWingNetwork: React.FC<{
           const prog = (t * speed + e * 0.19) % 1;
           const sx = a.x + (b.x - a.x) * prog;
           const sy = a.y + (b.y - a.y) * prog;
-          ctx.fillStyle = isWingEdge ? 'rgba(232, 179, 108, 0.95)' : 'rgba(57, 125, 118, 0.92)';
+          ctx.fillStyle = isWingEdge ? 'rgba(232, 179, 108, 0.98)' : 'rgba(57, 125, 118, 0.95)';
           ctx.beginPath();
-          ctx.arc(sx, sy, 2.3, 0, Math.PI * 2);
+          ctx.arc(sx, sy, 2.4, 0, Math.PI * 2);
           ctx.fill();
         }
       }
@@ -225,9 +225,9 @@ export const InteractiveWingNetwork: React.FC<{
           const n = nodes[i];
           const d = Math.hypot(px - n.x, py - n.y);
           if (d < 104) {
-            const alpha = (1 - d / 104) * 0.72;
-            ctx.strokeStyle = `rgba(57, 125, 118, ${alpha.toFixed(3)})`;
-            ctx.lineWidth = 1.3;
+            const alpha = (1 - d / 104) * 0.78;
+            ctx.strokeStyle = `rgba(47, 112, 105, ${alpha.toFixed(3)})`;
+            ctx.lineWidth = 1.35;
             ctx.beginPath();
             ctx.moveTo(px, py);
             ctx.lineTo(n.x, n.y);
@@ -235,12 +235,12 @@ export const InteractiveWingNetwork: React.FC<{
           }
         }
         // Subtle pointer probe ring
-        ctx.strokeStyle = 'rgba(232, 179, 108, 0.85)';
+        ctx.strokeStyle = 'rgba(224, 164, 84, 0.9)';
         ctx.lineWidth = 1.6;
         ctx.beginPath();
         ctx.arc(px, py, 6.5, 0, Math.PI * 2);
         ctx.stroke();
-        ctx.fillStyle = 'rgba(57, 125, 118, 0.95)';
+        ctx.fillStyle = 'rgba(47, 112, 105, 0.98)';
         ctx.beginPath();
         ctx.arc(px, py, 2.5, 0, Math.PI * 2);
         ctx.fill();
@@ -249,7 +249,7 @@ export const InteractiveWingNetwork: React.FC<{
         const fx = stageFocus.x * width;
         const fy = stageFocus.y * height;
         const ringR = 11 + Math.sin(t * 2.1) * 2.5;
-        ctx.strokeStyle = 'rgba(57, 125, 118, 0.32)';
+        ctx.strokeStyle = 'rgba(57, 125, 118, 0.36)';
         ctx.lineWidth = 1.4;
         ctx.beginPath();
         ctx.arc(fx, fy, ringR, 0, Math.PI * 2);
@@ -262,7 +262,7 @@ export const InteractiveWingNetwork: React.FC<{
         p.radius += 2.6;
         p.alpha *= 0.94;
         if (p.alpha > 0.03) {
-          ctx.strokeStyle = `rgba(232, 179, 108, ${p.alpha.toFixed(3)})`;
+          ctx.strokeStyle = `rgba(224, 164, 84, ${p.alpha.toFixed(3)})`;
           ctx.lineWidth = 2;
           ctx.beginPath();
           ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
@@ -280,7 +280,7 @@ export const InteractiveWingNetwork: React.FC<{
         const nearPtr = distPtr < 85;
 
         if (isStageHit || nearPtr) {
-          ctx.fillStyle = nearPtr ? 'rgba(232, 179, 108, 0.34)' : 'rgba(57, 125, 118, 0.18)';
+          ctx.fillStyle = nearPtr ? 'rgba(232, 179, 108, 0.36)' : 'rgba(57, 125, 118, 0.2)';
           ctx.beginPath();
           ctx.arc(n.x, n.y, n.r + 4.5, 0, Math.PI * 2);
           ctx.fill();
@@ -360,29 +360,17 @@ export const InteractiveWingNetwork: React.FC<{
   const activeStage = WING_STAGES[activeStageIdx];
 
   return (
-    <div
-      className="w-full max-w-[330px] rounded-[24px] border p-3.5 shadow-sm flex flex-col gap-2.5"
-      style={{
-        backgroundColor: 'var(--sw-surface)',
-        borderColor: 'var(--sw-border)',
-      }}
-    >
+    <div className="w-full max-w-[344px] flex flex-col gap-2">
       <div className="flex items-center justify-between text-[11px] font-medium px-1" style={{ color: 'var(--sw-text-secondary)' }}>
         <span className="font-semibold" style={{ color: 'var(--sw-primary-hover)' }}>
           动态意图轨迹网络
         </span>
-        <span className="font-mono">
+        <span className="font-mono opacity-85">
           {!isStatic && !skipAnimation ? '移动指针或点击连线' : '静态视图'}
         </span>
       </div>
 
-      <div
-        className="relative rounded-[16px] border overflow-hidden"
-        style={{
-          backgroundColor: 'var(--sw-bg)',
-          borderColor: 'var(--sw-border)',
-        }}
-      >
+      <div className="relative">
         <canvas
           ref={canvasRef}
           data-testid="wing-network-canvas"
@@ -392,13 +380,13 @@ export const InteractiveWingNetwork: React.FC<{
           }}
           onClick={handleCanvasClick}
           aria-label="春和有翼动态神经轨迹与交互节点画布，支持指针悬停连接与点击切换阶段"
-          className="w-full h-[204px] block cursor-crosshair"
+          className="w-full h-[222px] block cursor-crosshair bg-transparent"
         />
       </div>
 
-      {/* Interactive Stage Selector Bar */}
-      <div className="space-y-1.5">
-        <div className="grid grid-cols-4 gap-1 p-1 rounded-[12px] border" style={{ backgroundColor: 'var(--sw-bg)', borderColor: 'var(--sw-border)' }}>
+      {/* Borderless Stage Selector Blending Directly With Hero Background */}
+      <div className="space-y-1.5 pt-1 border-t" style={{ borderColor: 'var(--sw-border)' }}>
+        <div className="grid grid-cols-4 gap-1.5">
           {WING_STAGES.map((st, idx) => {
             const active = idx === activeStageIdx;
             return (
@@ -418,7 +406,7 @@ export const InteractiveWingNetwork: React.FC<{
                   }
                 }}
                 aria-pressed={active}
-                className="min-h-[34px] rounded-[8px] text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
+                className="min-h-[32px] rounded-[8px] text-xs font-bold transition-colors cursor-pointer whitespace-nowrap hover:bg-[rgba(57,125,118,0.08)]"
                 style={{
                   backgroundColor: active ? 'var(--sw-primary)' : 'transparent',
                   color: active ? '#FFFFFF' : 'var(--sw-text-secondary)',
