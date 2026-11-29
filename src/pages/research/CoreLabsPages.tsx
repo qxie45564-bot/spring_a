@@ -1,11 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { motion } from 'motion/react';
 import {
   CheckCircle2,
   Download,
   Layers,
   Mic,
   Play,
-  RotateCcw,
   Sigma,
   Upload,
 } from 'lucide-react';
@@ -21,6 +21,17 @@ import {
   KaTeXFormula,
   TouchButton,
 } from '../../components/common/DesignSystemPrimitives';
+import {
+  AnimatedMetric,
+  AstRenderNode,
+  AudioWaveform,
+  DataFlowPath,
+  ExperimentTimeline,
+  FormulaTree,
+  MOTION_EASING,
+  ProbabilityBar,
+  useEffectiveMotion,
+} from '../../components/motion/MotionPrimitives';
 
 /* ============================================================
    1. Individual Interaction Ability Profile Center
@@ -140,11 +151,12 @@ export const InteractionProfilesPage: React.FC = () => {
                       .join(' ')}
                   />
                 ))}
-                <polygon
+                <motion.polygon
                   fill="rgba(57, 125, 118, 0.25)"
                   stroke="#397D76"
                   strokeWidth="2.5"
-                  points={radarPoints}
+                  animate={{ points: radarPoints }}
+                  transition={{ duration: 0.35, ease: MOTION_EASING }}
                 />
                 {radarMetrics.map((m, i) => {
                   const a = (Math.PI * 2 * i) / radarMetrics.length - Math.PI / 2;
@@ -170,27 +182,27 @@ export const InteractionProfilesPage: React.FC = () => {
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs font-mono">
               <div className="p-2.5 rounded-lg" style={{ backgroundColor: 'var(--sw-bg)' }}>
                 <span className="font-sans" style={{ color: 'var(--sw-text-secondary)' }}>点击位置偏差</span>
-                <p className="text-base font-bold">{profile.meanOffsetPx} px</p>
+                <p className="text-base font-bold"><AnimatedMetric value={profile.meanOffsetPx} decimals={1} suffix=" px" /></p>
               </div>
               <div className="p-2.5 rounded-lg" style={{ backgroundColor: 'var(--sw-bg)' }}>
                 <span className="font-sans" style={{ color: 'var(--sw-text-secondary)' }}>有效点击比例</span>
-                <p className="text-base font-bold">{profile.validClickRate}%</p>
+                <p className="text-base font-bold"><AnimatedMetric value={profile.validClickRate} decimals={1} suffix="%" /></p>
               </div>
               <div className="p-2.5 rounded-lg" style={{ backgroundColor: 'var(--sw-bg)' }}>
                 <span className="font-sans" style={{ color: 'var(--sw-text-secondary)' }}>重复触碰比例</span>
-                <p className="text-base font-bold">{profile.repeatTapRate}%</p>
+                <p className="text-base font-bold"><AnimatedMetric value={profile.repeatTapRate} decimals={1} suffix="%" /></p>
               </div>
               <div className="p-2.5 rounded-lg" style={{ backgroundColor: 'var(--sw-bg)' }}>
                 <span className="font-sans" style={{ color: 'var(--sw-text-secondary)' }}>平均按压时长</span>
-                <p className="text-base font-bold">{profile.meanDwellMs} ms</p>
+                <p className="text-base font-bold"><AnimatedMetric value={profile.meanDwellMs} suffix=" ms" /></p>
               </div>
               <div className="p-2.5 rounded-lg" style={{ backgroundColor: 'var(--sw-bg)' }}>
                 <span className="font-sans" style={{ color: 'var(--sw-text-secondary)' }}>任务完成耗时</span>
-                <p className="text-base font-bold">{profile.taskTimeSec} s</p>
+                <p className="text-base font-bold"><AnimatedMetric value={profile.taskTimeSec} decimals={1} suffix=" s" /></p>
               </div>
               <div className="p-2.5 rounded-lg" style={{ backgroundColor: 'var(--sw-bg)' }}>
                 <span className="font-sans" style={{ color: 'var(--sw-text-secondary)' }}>模拟语音 CER</span>
-                <p className="text-base font-bold">{profile.speechCer}%</p>
+                <p className="text-base font-bold"><AnimatedMetric value={profile.speechCer} decimals={1} suffix="%" /></p>
               </div>
             </div>
           </section>
@@ -290,18 +302,11 @@ export const MultimodalFusionPage: React.FC = () => {
                 <span>候选：{m.data.candidate}</span>
                 <span>置信度 {(m.data.confidence * 100).toFixed(0)}%</span>
               </div>
-              <div className="space-y-1">
-                <div className="flex justify-between text-xs font-mono">
-                  <span>融合权重</span>
-                  <span>{(m.data.weight * 100).toFixed(0)}%</span>
-                </div>
-                <div className="h-2.5 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--sw-bg)' }}>
-                  <div
-                    className="h-full rounded-full"
-                    style={{ width: `${Math.round(m.data.weight * 100)}%`, backgroundColor: '#4F7FA8' }}
-                  />
-                </div>
-              </div>
+              <ProbabilityBar
+                label="融合权重"
+                valuePct={m.data.weight * 100}
+                color={m.data.available ? '#4F7FA8' : 'var(--sw-disabled)'}
+              />
               <p className="text-[11px]" style={{ color: 'var(--sw-text-secondary)' }}>
                 状态：{m.data.status}
               </p>
@@ -309,14 +314,62 @@ export const MultimodalFusionPage: React.FC = () => {
           ))}
         </div>
 
-        {/* Middle Fusion Flow + Final Candidates */}
+        {/* Middle Fusion Flow SVG + Final Candidates */}
         <section className="sw-tech-card p-5 space-y-4">
-          <div className="flex items-center gap-2 font-bold text-base">
-            <Layers className="w-5 h-5" style={{ color: 'var(--sw-primary)' }} />
-            <span>多模态融合推理链路</span>
+          <div className="flex items-center justify-between flex-wrap gap-2">
+            <div className="flex items-center gap-2 font-bold text-base">
+              <Layers className="w-5 h-5" style={{ color: 'var(--sw-primary)' }} />
+              <span>多模态融合推理链路与动态权重拓扑</span>
+            </div>
+            <span className="text-xs font-mono" style={{ color: 'var(--sw-text-secondary)' }}>
+              线宽实时反映融合权重占比 · 停用通道自动标灰
+            </span>
           </div>
-          <div className="p-3.5 rounded-[10px] text-xs font-semibold overflow-x-auto whitespace-nowrap" style={{ backgroundColor: 'var(--sw-surface-soft)' }}>
-            各模态原始数据 → 独立特征提取 → 个体能力特征匹配 → 通道可靠性评估 → 动态权重融合决策 → 最终候选生成 → 用户确认 → 表达输出
+          <div className="p-3 rounded-[12px] border overflow-x-auto" style={{ borderColor: 'var(--sw-tech-border)', backgroundColor: 'var(--sw-bg)' }}>
+            <svg viewBox="0 0 820 156" className="w-full min-w-[600px] h-[150px]" role="img" aria-label="多模态动态权重融合链路图">
+              <DataFlowPath
+                d="M 140 28 C 225 28, 250 78, 330 78"
+                active={sc.touch.available}
+                available={sc.touch.available}
+                strokeWidth={Math.max(1.5, sc.touch.weight * 7)}
+                label={`触控 ${(sc.touch.weight * 100).toFixed(0)}%`}
+                labelPos={{ x: 230, y: 22 }}
+              />
+              <DataFlowPath
+                d="M 140 78 L 330 78"
+                active={sc.voice.available}
+                available={sc.voice.available}
+                strokeWidth={Math.max(1.5, sc.voice.weight * 7)}
+                label={`语音 ${(sc.voice.weight * 100).toFixed(0)}%`}
+                labelPos={{ x: 230, y: 70 }}
+              />
+              <DataFlowPath
+                d="M 140 128 C 225 128, 250 78, 330 78"
+                active={sc.switchAction.available}
+                available={sc.switchAction.available}
+                strokeWidth={Math.max(1.5, sc.switchAction.weight * 7)}
+                label={`开关 ${(sc.switchAction.weight * 100).toFixed(0)}%`}
+                labelPos={{ x: 230, y: 142 }}
+              />
+              <DataFlowPath
+                d="M 510 78 L 640 78"
+                active
+                strokeWidth={3}
+                label={sc.requiresConfirmation ? '低置信确认' : '高置信建议'}
+                labelPos={{ x: 575, y: 68 }}
+              />
+              <rect x="16" y="10" width="124" height="36" rx="8" fill="var(--sw-surface)" stroke={sc.touch.available ? '#397D76' : 'var(--sw-tech-border)'} strokeWidth="2" />
+              <text x="78" y="32" textAnchor="middle" fontSize="12" fontWeight="700" fill="var(--sw-text)">触控特征</text>
+              <rect x="16" y="60" width="124" height="36" rx="8" fill="var(--sw-surface)" stroke={sc.voice.available ? '#397D76' : 'var(--sw-tech-border)'} strokeWidth="2" />
+              <text x="78" y="82" textAnchor="middle" fontSize="12" fontWeight="700" fill="var(--sw-text)">语音特征</text>
+              <rect x="16" y="110" width="124" height="36" rx="8" fill="var(--sw-surface)" stroke={sc.switchAction.available ? '#397D76' : 'var(--sw-tech-border)'} strokeWidth="2" />
+              <text x="78" y="132" textAnchor="middle" fontSize="12" fontWeight="700" fill="var(--sw-text)">辅助动作</text>
+              <rect x="330" y="46" width="180" height="64" rx="12" fill="var(--sw-surface-soft)" stroke="#397D76" strokeWidth="2.5" />
+              <text x="420" y="74" textAnchor="middle" fontSize="13" fontWeight="700" fill="var(--sw-primary-hover)">个体融合决策引擎</text>
+              <text x="420" y="94" textAnchor="middle" fontSize="11" fill="var(--sw-text-secondary)">可靠性评估 · 动态门控</text>
+              <rect x="640" y="52" width="160" height="52" rx="10" fill="var(--sw-tech-nav)" />
+              <text x="720" y="83" textAnchor="middle" fontSize="13" fontWeight="700" fill="#FFFFFF">用户自主确认</text>
+            </svg>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -399,9 +452,30 @@ const SPEECH_SAMPLES = [
 export const SpeechModelPage: React.FC = () => {
   const [sampleIdx, setSampleIdx] = useState(0);
   const [recognizing, setRecognizing] = useState(false);
+  const [micTesting, setMicTesting] = useState(false);
+  const [useRealMic, setUseRealMic] = useState(false);
+  const [micMsg, setMicMsg] = useState('');
+  const [streamLen, setStreamLen] = useState(999);
   const [confirmed, setConfirmed] = useState(false);
   const melCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const sample = SPEECH_SAMPLES[sampleIdx];
+  const { isStatic } = useEffectiveMotion();
+
+  useEffect(() => {
+    if (!recognizing) return;
+    setStreamLen(isStatic ? 999 : 1);
+    const id = window.setInterval(() => {
+      setStreamLen((len) => {
+        if (len >= sample.personalized.length) {
+          window.clearInterval(id);
+          setRecognizing(false);
+          return len;
+        }
+        return len + 2;
+      });
+    }, 95);
+    return () => window.clearInterval(id);
+  }, [recognizing, sample.personalized.length, isStatic]);
 
   useEffect(() => {
     const canvas = melCanvasRef.current;
@@ -474,7 +548,7 @@ export const SpeechModelPage: React.FC = () => {
           <div>
             <span style={{ color: 'var(--sw-text-secondary)' }}>当前推理状态</span>
             <p className="font-bold mt-0.5" style={{ color: 'var(--sw-success)' }}>
-              {recognizing ? '模拟推理中...' : '前端模拟就绪'}
+              {recognizing ? '流式解码对照中...' : micTesting ? '采集音频波形中...' : '前端模拟就绪'}
             </p>
           </div>
           <div>
@@ -494,6 +568,7 @@ export const SpeechModelPage: React.FC = () => {
                 onClick={() => {
                   setSampleIdx(idx);
                   setConfirmed(false);
+                  setStreamLen(999);
                 }}
               >
                 {s.label}
@@ -506,14 +581,22 @@ export const SpeechModelPage: React.FC = () => {
               variant="primary"
               onClick={() => {
                 setRecognizing(true);
-                window.setTimeout(() => setRecognizing(false), 450);
               }}
               icon={<Play className="w-4 h-4" />}
             >
-              运行识别对比
+              流式识别对比
             </TouchButton>
-            <TouchButton size="compact" variant="secondary" icon={<Mic className="w-4 h-4" />}>
-              录制测试语音（模拟）
+            <TouchButton
+              size="compact"
+              variant={micTesting ? 'danger' : 'secondary'}
+              onClick={() => {
+                setMicMsg('');
+                setUseRealMic(true);
+                setMicTesting((v) => !v);
+              }}
+              icon={<Mic className="w-4 h-4" />}
+            >
+              {micTesting ? '停止声学采集' : '尝试麦克风波形'}
             </TouchButton>
             <TouchButton size="compact" variant="secondary" icon={<Upload className="w-4 h-4" />}>
               上传授权样本（预留）
@@ -521,27 +604,23 @@ export const SpeechModelPage: React.FC = () => {
           </div>
         </section>
 
+        {micMsg && (
+          <p className="text-xs px-3 py-2 rounded-lg border" style={{ borderColor: 'var(--sw-warning)', backgroundColor: 'rgba(232,179,108,0.12)' }}>
+            {micMsg}
+          </p>
+        )}
+
         {/* Waveform + Mel Spectrogram */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <section className="sw-tech-card p-4 space-y-2">
-            <h3 className="text-sm font-bold">原始语音时域波形 (16 kHz PCM · 模拟样本)</h3>
-            <svg viewBox="0 0 500 120" className="w-full h-32 rounded-lg" style={{ backgroundColor: 'var(--sw-bg)' }}>
-              <line x1="0" y1="60" x2="500" y2="60" stroke="var(--sw-tech-border)" />
-              {Array.from({ length: 64 }).map((_, i) => {
-                const amp = 10 + Math.abs(Math.sin(i * 0.42 + sampleIdx) * Math.cos(i * 0.17)) * 44;
-                return (
-                  <rect
-                    key={i}
-                    x={i * 7.8 + 2}
-                    y={60 - amp}
-                    width="4"
-                    height={amp * 2}
-                    rx="2"
-                    fill="#397D76"
-                  />
-                );
-              })}
-            </svg>
+            <h3 className="text-sm font-bold">语音时域振幅波形（支持 Web Audio API / DEMO）</h3>
+            <AudioWaveform
+              active={recognizing || micTesting}
+              useRealMic={micTesting && useRealMic}
+              seedOffset={sampleIdx * 1.3}
+              heightPx={120}
+              onMicError={(msg) => setMicMsg(msg)}
+            />
           </section>
 
           <section className="sw-tech-card p-4 space-y-2">
@@ -563,10 +642,10 @@ export const SpeechModelPage: React.FC = () => {
               第一列：基线模型识别结果（差异高亮）
             </p>
             <p className="text-lg font-medium leading-relaxed">
-              {renderCharDiff(sample.baseline, sample.reference)}
+              {renderCharDiff(sample.baseline.slice(0, streamLen), sample.reference)}
             </p>
             <p className="text-xs font-mono" style={{ color: 'var(--sw-text-secondary)' }}>
-              CER: {sample.cerBase}% · WER: {sample.werBase}%
+              CER: <AnimatedMetric value={sample.cerBase} decimals={1} suffix="%" /> · WER: <AnimatedMetric value={sample.werBase} decimals={1} suffix="%" />
             </p>
           </div>
 
@@ -575,10 +654,10 @@ export const SpeechModelPage: React.FC = () => {
               第二列：个性化适配模型结果（模拟输出）
             </p>
             <p className="text-lg font-bold leading-relaxed">
-              {renderCharDiff(sample.personalized, sample.reference)}
+              {renderCharDiff(sample.personalized.slice(0, streamLen), sample.reference)}
             </p>
             <p className="text-xs font-mono" style={{ color: 'var(--sw-success)' }}>
-              CER: {sample.cerAdapt}% · WER: {sample.werAdapt}% · 延迟 26ms
+              CER: <AnimatedMetric value={sample.cerAdapt} decimals={1} suffix="%" /> · WER: <AnimatedMetric value={sample.werAdapt} decimals={1} suffix="%" /> · 延迟 26ms
             </p>
           </div>
 
@@ -607,27 +686,33 @@ export const SemanticEnginePage: React.FC = () => {
   const [rawText, setRawText] = useState('x平方加二x减三等于零');
   const [parsed, setParsed] = useState(() => parseSubjectFormula('x平方加二x减三等于零'));
   const [selectedAstNode, setSelectedAstNode] = useState<FormulaAstNode | null>(null);
+  const [stageIdx, setStageIdx] = useState(3);
+  const [playing, setPlaying] = useState(false);
 
-  const renderAstTree = (node: FormulaAstNode, depth = 0) => {
-    const active = selectedAstNode?.id === node.id;
-    return (
-      <div key={node.id} style={{ marginLeft: `${depth * 18}px` }} className="space-y-1.5 mt-1.5">
-        <button
-          type="button"
-          onClick={() => setSelectedAstNode(node)}
-          className="px-3 py-1.5 rounded-lg border text-xs font-mono cursor-pointer inline-flex items-center gap-2"
-          style={{
-            backgroundColor: active ? 'var(--sw-tech-nav)' : 'var(--sw-bg)',
-            color: active ? '#FFFFFF' : 'var(--sw-text)',
-            borderColor: active ? 'var(--sw-accent)' : 'var(--sw-tech-border)',
-          }}
-        >
-          <span className="font-bold">{node.type}</span>
-          <span>· {node.label}</span>
-        </button>
-        {node.children?.map((child) => renderAstTree(child, depth + 1))}
-      </div>
-    );
+  useEffect(() => {
+    if (!playing) return;
+    if (stageIdx >= 3) {
+      setPlaying(false);
+      return;
+    }
+    const timer = window.setTimeout(() => setStageIdx((s) => Math.min(3, s + 1)), 680);
+    return () => window.clearTimeout(timer);
+  }, [playing, stageIdx]);
+
+  const toRenderNode = (n: FormulaAstNode): AstRenderNode => ({
+    id: n.id,
+    type: n.type,
+    label: n.label,
+    latex: n.latex,
+    children: n.children?.map(toRenderNode),
+  });
+
+  const handleParseAndPlay = (input: string, subj?: 'math' | 'physics' | 'chemistry') => {
+    const res = parseSubjectFormula(input, subj);
+    setParsed(res);
+    setSelectedAstNode(res.ast);
+    setStageIdx(0);
+    setPlaying(true);
   };
 
   return (
@@ -638,9 +723,37 @@ export const SemanticEnginePage: React.FC = () => {
           formulaNote={`解析耗时：${parsed.parseTimeMs} ms`}
         />
 
+        <div className="sw-tech-card p-3.5 flex flex-wrap items-center justify-between gap-3">
+          <span className="text-xs font-bold">四阶段语义解析动画回放：</span>
+          <ExperimentTimeline
+            total={4}
+            current={stageIdx}
+            playing={playing}
+            onTogglePlay={() => {
+              if (stageIdx >= 3) setStageIdx(0);
+              setPlaying((p) => !p);
+            }}
+            onStep={() => {
+              setPlaying(false);
+              setStageIdx((s) => (s + 1) % 4);
+            }}
+            onReset={() => {
+              setPlaying(false);
+              setStageIdx(0);
+            }}
+            onSelectIndex={(idx) => {
+              setPlaying(false);
+              setStageIdx(idx);
+            }}
+          />
+        </div>
+
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-4 items-start">
           {/* Stage 1: Raw Input */}
-          <section className="sw-tech-card p-4 space-y-3">
+          <section
+            className="sw-tech-card p-4 space-y-3 transition-colors"
+            style={{ borderColor: stageIdx === 0 ? 'var(--sw-primary)' : undefined }}
+          >
             <h2 className="text-sm font-bold">第一阶段：原始用户输入</h2>
             <textarea
               rows={3}
@@ -653,14 +766,10 @@ export const SemanticEnginePage: React.FC = () => {
               size="compact"
               variant="tech"
               className="w-full"
-              onClick={() => {
-                const res = parseSubjectFormula(rawText);
-                setParsed(res);
-                setSelectedAstNode(res.ast);
-              }}
+              onClick={() => handleParseAndPlay(rawText)}
               icon={<Sigma className="w-4 h-4" />}
             >
-              运行语义解析
+              运行四阶段语义解析
             </TouchButton>
             <div className="space-y-1.5 pt-2">
               <p className="text-xs font-semibold" style={{ color: 'var(--sw-text-secondary)' }}>测试样例：</p>
@@ -670,9 +779,7 @@ export const SemanticEnginePage: React.FC = () => {
                   type="button"
                   onClick={() => {
                     setRawText(s.input);
-                    const res = parseSubjectFormula(s.input, s.subject);
-                    setParsed(res);
-                    setSelectedAstNode(res.ast);
+                    handleParseAndPlay(s.input, s.subject);
                   }}
                   className="w-full text-left text-xs p-2 rounded border cursor-pointer"
                   style={{ borderColor: 'var(--sw-tech-border)', backgroundColor: 'var(--sw-bg)' }}
@@ -684,14 +791,23 @@ export const SemanticEnginePage: React.FC = () => {
           </section>
 
           {/* Stage 2: Lexical Tokens */}
-          <section className="sw-tech-card p-4 space-y-3">
+          <section
+            className="sw-tech-card p-4 space-y-3 transition-opacity"
+            style={{
+              opacity: stageIdx >= 1 ? 1 : 0.45,
+              borderColor: stageIdx === 1 ? 'var(--sw-primary)' : undefined,
+            }}
+          >
             <h2 className="text-sm font-bold">第二阶段：学科词元识别 ({parsed.tokens.length})</h2>
             <div className="space-y-2 max-h-[380px] overflow-y-auto">
-              {parsed.tokens.map((tok) => (
+              {parsed.tokens.map((tok, i) => (
                 <div
                   key={tok.id}
-                  className="p-2.5 rounded-lg border text-xs flex items-center justify-between"
-                  style={{ borderColor: 'var(--sw-tech-border)', backgroundColor: 'var(--sw-bg)' }}
+                  className="p-2.5 rounded-lg border text-xs flex items-center justify-between transition-opacity"
+                  style={{
+                    borderColor: stageIdx === 1 && i === parsed.tokens.length - 1 ? 'var(--sw-primary)' : 'var(--sw-tech-border)',
+                    backgroundColor: 'var(--sw-bg)',
+                  }}
                 >
                   <span>
                     “{tok.raw}” → <strong>{tok.symbol}</strong>
@@ -703,10 +819,28 @@ export const SemanticEnginePage: React.FC = () => {
           </section>
 
           {/* Stage 3: Formula AST */}
-          <section className="sw-tech-card p-4 space-y-3">
+          <section
+            className="sw-tech-card p-4 space-y-3 transition-opacity"
+            style={{
+              opacity: stageIdx >= 2 ? 1 : 0.45,
+              borderColor: stageIdx === 2 ? 'var(--sw-primary)' : undefined,
+            }}
+          >
             <h2 className="text-sm font-bold">第三阶段：公式抽象语法树 (AST)</h2>
             <div className="max-h-[300px] overflow-auto p-2 rounded-lg" style={{ backgroundColor: 'var(--sw-surface-soft)' }}>
-              {renderAstTree(parsed.ast)}
+              <FormulaTree
+                root={toRenderNode(parsed.ast)}
+                selectedId={selectedAstNode?.id ?? null}
+                visibleLimit={stageIdx >= 2 ? 999 : 0}
+                onSelectNode={(n) =>
+                  setSelectedAstNode({
+                    id: n.id,
+                    type: n.type as FormulaAstNode['type'],
+                    label: n.label,
+                    latex: n.latex,
+                  })
+                }
+              />
             </div>
             {selectedAstNode && (
               <div className="p-3 rounded-lg border text-xs font-mono space-y-1" style={{ borderColor: 'var(--sw-tech-border)', backgroundColor: 'var(--sw-bg)' }}>
@@ -718,7 +852,13 @@ export const SemanticEnginePage: React.FC = () => {
           </section>
 
           {/* Stage 4: Standardized Formula Output */}
-          <section className="sw-tech-card p-4 space-y-3">
+          <section
+            className="sw-tech-card p-4 space-y-3 transition-opacity"
+            style={{
+              opacity: stageIdx >= 3 ? 1 : 0.45,
+              borderColor: stageIdx === 3 ? 'var(--sw-primary)' : undefined,
+            }}
+          >
             <h2 className="text-sm font-bold">第四阶段：标准化公式输出</h2>
             <div className="p-4 rounded-xl border text-center text-xl overflow-x-auto" style={{ borderColor: 'var(--sw-primary)', backgroundColor: 'var(--sw-bg)' }}>
               <KaTeXFormula latex={parsed.latex} displayMode />

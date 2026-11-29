@@ -10,6 +10,7 @@ import {
   Mic,
   Mouse,
   Pause,
+  Play,
   RotateCcw,
   SkipForward,
   Sliders,
@@ -21,6 +22,13 @@ import { analyzeCalibrationData } from '../../engine/calibrationAnalyzer';
 import { useAppStore } from '../../store/useAppStore';
 import { AppShell } from '../../components/common/AppShell';
 import { StatusNotice, TouchButton } from '../../components/common/DesignSystemPrimitives';
+import {
+  AlgorithmNode,
+  AnimatedMetric,
+  AudioWaveform,
+  SignalPulse,
+  useEffectiveMotion,
+} from '../../components/motion/MotionPrimitives';
 
 const FIXED_TARGETS = [
   { x: 130, y: 80, label: '左上目标' },
@@ -63,21 +71,35 @@ export const CalibrationPage: React.FC = () => {
   // Step 4: Voice calibration
   const [voicePromptIdx, setVoicePromptIdx] = useState(0);
   const [micAuthorized, setMicAuthorized] = useState(false);
+  const [useRealMic, setUseRealMic] = useState(false);
+  const [micFallbackMsg, setMicFallbackMsg] = useState('');
   const [recording, setRecording] = useState(false);
   const [recognizedVoiceText, setRecognizedVoiceText] = useState('');
   const [voiceConfirmed, setVoiceConfirmed] = useState(false);
-  const [waveBars, setWaveBars] = useState<number[]>(Array(20).fill(18));
 
-  // Step 5 feedback
+  // Step 5 feedback & 5-stage AI modeling timeline
   const [appliedBanner, setAppliedBanner] = useState(false);
+  const { isStatic } = useEffectiveMotion();
+  const [modelingStage, setModelingStage] = useState(4);
+  const [modelingPlaying, setModelingPlaying] = useState(false);
 
   useEffect(() => {
-    if (!recording) return;
-    const timer = window.setInterval(() => {
-      setWaveBars((prev) => prev.map(() => 14 + Math.round(Math.random() * 68)));
-    }, 120);
-    return () => window.clearInterval(timer);
-  }, [recording]);
+    if (step !== 5 || isStatic) return;
+    setModelingStage(0);
+    setModelingPlaying(true);
+  }, [step, isStatic]);
+
+  useEffect(() => {
+    if (!modelingPlaying || step !== 5) return;
+    if (modelingStage >= 4) {
+      setModelingPlaying(false);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setModelingStage((s) => Math.min(4, s + 1));
+    }, 650);
+    return () => window.clearTimeout(timer);
+  }, [modelingPlaying, modelingStage, step]);
 
   const recommendation = useMemo(
     () => analyzeCalibrationData(selectedModes, records, pressDurations, tapIntervals),
@@ -367,6 +389,7 @@ export const CalibrationPage: React.FC = () => {
                     {techView && (
                       <>
                         <circle cx={rec.targetX} cy={rec.targetY} r="28" fill="none" stroke="var(--sw-border)" strokeDasharray="3 3" />
+                        <circle cx={rec.targetX} cy={rec.targetY} r="4" fill="var(--sw-primary)" />
                         <line
                           x1={rec.targetX}
                           y1={rec.targetY}
@@ -384,9 +407,15 @@ export const CalibrationPage: React.FC = () => {
                   </g>
                 ))}
 
-                {/* Active Large Target */}
+                {/* Active Large Target (fixed coordinate, one-shot SignalPulse) */}
                 {targetIdx < FIXED_TARGETS.length && (
                   <g>
+                    <SignalPulse
+                      cx={FIXED_TARGETS[targetIdx].x}
+                      cy={FIXED_TARGETS[targetIdx].y}
+                      r={38}
+                      triggerKey={`calib-target-${targetIdx}`}
+                    />
                     <circle
                       cx={FIXED_TARGETS[targetIdx].x}
                       cy={FIXED_TARGETS[targetIdx].y}
@@ -536,16 +565,36 @@ export const CalibrationPage: React.FC = () => {
             <div className="p-4 rounded-[12px] border flex flex-wrap items-center justify-between gap-3" style={{ borderColor: 'var(--sw-border)', backgroundColor: 'var(--sw-surface-soft)' }}>
               <div className="flex items-center gap-2.5 text-sm font-medium">
                 <Headphones className="w-5 h-5" style={{ color: 'var(--sw-primary)' }} />
-                <span>麦克风状态：{micAuthorized ? '已授权就绪（演示模拟通道）' : '尚未授权麦克风'}</span>
+                <span>
+                  麦克风状态：{micAuthorized ? (useRealMic ? '已尝试真实麦克风通道' : '已就绪（DEMO 模拟通道）') : '尚未授权麦克风'}
+                </span>
               </div>
-              <TouchButton
-                size="compact"
-                variant={micAuthorized ? 'soft' : 'primary'}
-                onClick={() => setMicAuthorized((v) => !v)}
-              >
-                {micAuthorized ? '✓ 已授权录音' : '授权使用麦克风'}
-              </TouchButton>
+              <div className="flex flex-wrap gap-2">
+                <TouchButton
+                  size="compact"
+                  variant={useRealMic ? 'tech' : 'secondary'}
+                  onClick={() => {
+                    setMicFallbackMsg('');
+                    setUseRealMic((v) => !v);
+                  }}
+                >
+                  {useRealMic ? '真实麦克风驱动' : 'DEMO模拟音频'}
+                </TouchButton>
+                <TouchButton
+                  size="compact"
+                  variant={micAuthorized ? 'soft' : 'primary'}
+                  onClick={() => setMicAuthorized((v) => !v)}
+                >
+                  {micAuthorized ? '✓ 已授权录音' : '授权使用麦克风'}
+                </TouchButton>
+              </div>
             </div>
+
+            {micFallbackMsg && (
+              <p className="text-xs px-3 py-2 rounded-lg border" style={{ borderColor: 'var(--sw-warning)', backgroundColor: 'rgba(232,179,108,0.12)' }}>
+                {micFallbackMsg}
+              </p>
+            )}
 
             <div className="p-5 rounded-[14px] border space-y-4" style={{ borderColor: 'var(--sw-border)', backgroundColor: 'var(--sw-bg)' }}>
               <div className="flex items-center justify-between flex-wrap gap-2">
@@ -577,19 +626,13 @@ export const CalibrationPage: React.FC = () => {
 
               <p className="text-2xl font-bold">{VOICE_PROMPTS[voicePromptIdx]}</p>
 
-              {/* Live Waveform Visualization */}
-              <div className="h-16 rounded-[10px] px-4 flex items-center justify-center gap-1.5" style={{ backgroundColor: 'var(--sw-surface)' }} aria-label="实时语音波形">
-                {waveBars.map((h, i) => (
-                  <span
-                    key={i}
-                    className="w-2 rounded-full transition-all duration-100"
-                    style={{
-                      height: `${recording ? h : 14}%`,
-                      backgroundColor: recording ? 'var(--sw-primary)' : 'var(--sw-border)',
-                    }}
-                  />
-                ))}
-              </div>
+              {/* Web Audio API / DEMO Waveform Visualization */}
+              <AudioWaveform
+                active={recording}
+                useRealMic={useRealMic}
+                seedOffset={voicePromptIdx * 1.4}
+                onMicError={(msg) => setMicFallbackMsg(msg)}
+              />
 
               <div className="flex flex-wrap gap-3">
                 {!recording ? (
@@ -668,6 +711,57 @@ export const CalibrationPage: React.FC = () => {
               </p>
             </div>
 
+            {/* 5-Stage AI Individual Modeling Process */}
+            <div className="p-4 rounded-[14px] border space-y-3" style={{ borderColor: 'var(--sw-border)', backgroundColor: 'var(--sw-bg)' }}>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-sm font-bold">AI 个体交互特征建模过程</p>
+                <div className="flex flex-wrap gap-2">
+                  <TouchButton
+                    size="compact"
+                    variant="secondary"
+                    onClick={() => {
+                      if (modelingStage >= 4) setModelingStage(0);
+                      setModelingPlaying((p) => !p);
+                    }}
+                    icon={modelingPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+                  >
+                    {modelingPlaying ? '暂停推演' : '回放建模流程'}
+                  </TouchButton>
+                  <TouchButton
+                    size="compact"
+                    variant="soft"
+                    onClick={() => {
+                      setModelingPlaying(false);
+                      setModelingStage(4);
+                    }}
+                  >
+                    直接查看结果
+                  </TouchButton>
+                </div>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-5 gap-2">
+                {[
+                  { title: '1. 原始触控采集', desc: `${records.length} 组落点与 ${pressDurations.length} 次按压` },
+                  { title: '2. 时空特征提取', desc: `平均偏移 ${recommendation.summary.meanOffsetPx}px` },
+                  { title: '3. 个体特征建模', desc: '建立偏移分布与防抖窗口' },
+                  { title: '4. 参数生成', desc: `建议键宽 ${recommendation.recommendedKeySizePx}px` },
+                  { title: '5. 用户确认', desc: '保留手动修改与撤销权' },
+                ].map((stage, idx) => (
+                  <AlgorithmNode
+                    key={stage.title}
+                    title={stage.title}
+                    desc={stage.desc}
+                    techTone={false}
+                    status={idx < modelingStage ? 'done' : idx === modelingStage ? 'active' : 'idle'}
+                    onClick={() => {
+                      setModelingPlaying(false);
+                      setModelingStage(idx);
+                    }}
+                  />
+                ))}
+              </div>
+            </div>
+
             {appliedBanner && (
               <StatusNotice
                 tone="success"
@@ -693,32 +787,44 @@ export const CalibrationPage: React.FC = () => {
                   <tr>
                     <td className="py-3 px-4 font-medium">推荐按键大小</td>
                     <td className="py-3 px-4 font-mono">{settings.keySizePx} px</td>
-                    <td className="py-3 px-4 font-mono font-bold">{recommendation.recommendedKeySizePx} px</td>
+                    <td className="py-3 px-4 font-mono font-bold">
+                      <AnimatedMetric value={recommendation.recommendedKeySizePx} suffix=" px" />
+                    </td>
                   </tr>
                   <tr>
                     <td className="py-3 px-4 font-medium">推荐按键间距</td>
                     <td className="py-3 px-4 font-mono">{settings.keyGapPx} px</td>
-                    <td className="py-3 px-4 font-mono font-bold">{recommendation.recommendedKeyGapPx} px</td>
+                    <td className="py-3 px-4 font-mono font-bold">
+                      <AnimatedMetric value={recommendation.recommendedKeyGapPx} suffix=" px" />
+                    </td>
                   </tr>
                   <tr>
                     <td className="py-3 px-4 font-medium">最短有效触控时长</td>
                     <td className="py-3 px-4 font-mono">{settings.minValidTouchMs} ms</td>
-                    <td className="py-3 px-4 font-mono font-bold">{recommendation.recommendedMinTouchMs} ms</td>
+                    <td className="py-3 px-4 font-mono font-bold">
+                      <AnimatedMetric value={recommendation.recommendedMinTouchMs} suffix=" ms" />
+                    </td>
                   </tr>
                   <tr>
                     <td className="py-3 px-4 font-medium">长按确认时长</td>
                     <td className="py-3 px-4 font-mono">{settings.longPressConfirmMs} ms</td>
-                    <td className="py-3 px-4 font-mono font-bold">{recommendation.recommendedLongPressMs} ms</td>
+                    <td className="py-3 px-4 font-mono font-bold">
+                      <AnimatedMetric value={recommendation.recommendedLongPressMs} suffix=" ms" />
+                    </td>
                   </tr>
                   <tr>
                     <td className="py-3 px-4 font-medium">重复触碰过滤防抖</td>
                     <td className="py-3 px-4 font-mono">{settings.debounceMs} ms</td>
-                    <td className="py-3 px-4 font-mono font-bold">{recommendation.recommendedDebounceMs} ms</td>
+                    <td className="py-3 px-4 font-mono font-bold">
+                      <AnimatedMetric value={recommendation.recommendedDebounceMs} suffix=" ms" />
+                    </td>
                   </tr>
                   <tr>
                     <td className="py-3 px-4 font-medium">触控区域补偿半径</td>
                     <td className="py-3 px-4 font-mono">+{settings.compensationRadiusPx} px</td>
-                    <td className="py-3 px-4 font-mono font-bold">+{recommendation.recommendedCompensationRadiusPx} px</td>
+                    <td className="py-3 px-4 font-mono font-bold">
+                      <AnimatedMetric value={recommendation.recommendedCompensationRadiusPx} prefix="+" suffix=" px" />
+                    </td>
                   </tr>
                   <tr>
                     <td className="py-3 px-4 font-medium">候选确认策略</td>

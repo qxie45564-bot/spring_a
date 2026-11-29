@@ -37,6 +37,15 @@
   --sw-error: #B83D3D;
   --sw-info: #3976A8;
   --sw-disabled: #AAB5BC;
+
+  /* Unified Motion Design System Tokens */
+  --sw-duration-fast: 140ms;
+  --sw-duration-normal: 220ms;
+  --sw-duration-slow: 280ms;
+  --sw-duration-chart: 600ms;
+  --sw-easing-standard: cubic-bezier(0.22, 1, 0.36, 1);
+  --sw-easing-out: cubic-bezier(0, 0, 0.2, 1);
+  --sw-easing-in-out: cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .dark {
@@ -137,6 +146,32 @@
   box-shadow: 0 0 0 6px rgba(57, 125, 118, 0.28) !important;
 }
 
+/* Motion Level: Low (calm opacity & state transitions only; no ripples, scale jumps, or data flow loops) */
+.motion-low {
+  --sw-duration-fast: 120ms;
+  --sw-duration-normal: 180ms;
+  --sw-duration-slow: 220ms;
+  --sw-duration-chart: 260ms;
+}
+
+.motion-low .sw-anim-ripple,
+.motion-low .sw-anim-flow,
+.motion-low .sw-anim-pulse {
+  animation: none !important;
+}
+
+/* Motion Level: Static (all non-essential motion disabled; text/icons/static states preserved) */
+.motion-static,
+.reduce-motion {
+  --sw-duration-fast: 0ms;
+  --sw-duration-normal: 0ms;
+  --sw-duration-slow: 0ms;
+  --sw-duration-chart: 0ms;
+}
+
+.motion-static *,
+.motion-static *::before,
+.motion-static *::after,
 .reduce-motion *,
 .reduce-motion *::before,
 .reduce-motion *::after {
@@ -156,6 +191,46 @@
   }
 }
 
+@keyframes sw-ripple-once {
+  0% {
+    transform: scale(0.86);
+    opacity: 0.55;
+  }
+  100% {
+    transform: scale(1.42);
+    opacity: 0;
+  }
+}
+
+@keyframes sw-flow-dash {
+  to {
+    stroke-dashoffset: -28;
+  }
+}
+
+@keyframes sw-pulse-soft {
+  0%, 100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 0.85;
+  }
+}
+
+.sw-anim-ripple {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sw-ripple-once 1100ms var(--sw-easing-standard) 1 forwards;
+}
+
+.sw-anim-flow {
+  animation: sw-flow-dash 1400ms linear infinite;
+}
+
+.sw-anim-pulse {
+  animation: sw-pulse-soft 1800ms var(--sw-easing-in-out) infinite;
+}
+
 .sw-touch-btn {
   min-width: var(--sw-btn-size);
   min-height: var(--sw-btn-size);
@@ -166,6 +241,9 @@
   border: 1px solid var(--sw-border);
   border-radius: 16px;
   box-shadow: 0 1px 3px rgba(24, 45, 53, 0.04);
+  transition: border-color var(--sw-duration-normal) var(--sw-easing-out),
+    box-shadow var(--sw-duration-normal) var(--sw-easing-out),
+    background-color var(--sw-duration-normal) var(--sw-easing-out);
 }
 
 .sw-tech-card {
@@ -173,6 +251,9 @@
   border: 1px solid var(--sw-tech-border);
   border-radius: 14px;
   box-shadow: 0 1px 3px rgba(38, 61, 82, 0.05);
+  transition: border-color var(--sw-duration-normal) var(--sw-easing-out),
+    box-shadow var(--sw-duration-normal) var(--sw-easing-out),
+    background-color var(--sw-duration-normal) var(--sw-easing-out);
 }
 
 .text-balance {

@@ -14,6 +14,7 @@ import { DEMO_MULTIMODAL_SCENARIOS } from '../../services/mockData';
 import { useAppStore } from '../../store/useAppStore';
 import { AppShell } from '../../components/common/AppShell';
 import { DemoNoticeBar, TouchButton } from '../../components/common/DesignSystemPrimitives';
+import { DataFlowPath } from '../../components/motion/MotionPrimitives';
 
 const SCAN_GROUPS = [
   ['A', 'E', 'I', 'O', 'U'],
@@ -245,8 +246,55 @@ export const MultimodalInputPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="p-4 rounded-[12px] text-xs sm:text-sm font-semibold overflow-x-auto whitespace-nowrap" style={{ backgroundColor: 'var(--sw-surface-soft)' }}>
-            触控信号采集 + 语音信号采集 + 辅助动作信号 → 特征提取 → 个体能力模型 → 多模态意图识别 → 置信度加权判断 → 用户确认 → 最终表达输出
+          {/* Interactive Multimodal Signal Topology SVG */}
+          <div className="p-3 rounded-[12px] border overflow-x-auto" style={{ borderColor: 'var(--sw-border)', backgroundColor: 'var(--sw-bg)' }}>
+            <svg viewBox="0 0 760 150" className="w-full min-w-[540px] h-[145px]" role="img" aria-label="多模态输入信号融合流向图">
+              <DataFlowPath
+                d="M 135 28 C 215 28, 235 75, 305 75"
+                active={touchEnabled}
+                available={touchEnabled}
+                strokeWidth={Math.max(1.5, activeFusion.touch.weight * 6)}
+                label={`触控 ${Math.round(activeFusion.touch.weight * 100)}%`}
+                labelPos={{ x: 215, y: 24 }}
+              />
+              <DataFlowPath
+                d="M 135 75 L 305 75"
+                active={voiceEnabled}
+                available={voiceEnabled}
+                strokeWidth={Math.max(1.5, activeFusion.voice.weight * 6)}
+                label={`语音 ${Math.round(activeFusion.voice.weight * 100)}%`}
+                labelPos={{ x: 215, y: 67 }}
+              />
+              <DataFlowPath
+                d="M 135 122 C 215 122, 235 75, 305 75"
+                active={switchEnabled}
+                available={switchEnabled}
+                strokeWidth={Math.max(1.5, activeFusion.switchAction.weight * 6)}
+                label={`辅助动作 ${Math.round(activeFusion.switchAction.weight * 100)}%`}
+                labelPos={{ x: 215, y: 136 }}
+              />
+              <DataFlowPath
+                d="M 465 75 L 580 75"
+                active={touchEnabled || voiceEnabled || switchEnabled}
+                strokeWidth={3}
+                label="置信度加权"
+                labelPos={{ x: 522, y: 65 }}
+              />
+              {/* Source Nodes */}
+              <rect x="15" y="10" width="120" height="36" rx="8" fill="var(--sw-surface)" stroke={touchEnabled ? 'var(--sw-primary)' : 'var(--sw-border)'} strokeWidth="2" />
+              <text x="75" y="33" textAnchor="middle" fontSize="12" fontWeight="700" fill="var(--sw-text)">触控信号</text>
+              <rect x="15" y="57" width="120" height="36" rx="8" fill="var(--sw-surface)" stroke={voiceEnabled ? 'var(--sw-primary)' : 'var(--sw-border)'} strokeWidth="2" />
+              <text x="75" y="80" textAnchor="middle" fontSize="12" fontWeight="700" fill="var(--sw-text)">语音信号</text>
+              <rect x="15" y="104" width="120" height="36" rx="8" fill="var(--sw-surface)" stroke={switchEnabled ? 'var(--sw-primary)' : 'var(--sw-border)'} strokeWidth="2" />
+              <text x="75" y="127" textAnchor="middle" fontSize="12" fontWeight="700" fill="var(--sw-text)">开关 / 辅助动作</text>
+              {/* Central Fusion Node */}
+              <rect x="305" y="45" width="160" height="60" rx="12" fill="var(--sw-surface-soft)" stroke="var(--sw-primary)" strokeWidth="2.5" />
+              <text x="385" y="72" textAnchor="middle" fontSize="13" fontWeight="700" fill="var(--sw-primary-hover)">多模态融合决策</text>
+              <text x="385" y="90" textAnchor="middle" fontSize="11" fill="var(--sw-text-secondary)">个体模型协同加权</text>
+              {/* User Confirm Node */}
+              <rect x="580" y="51" width="160" height="48" rx="10" fill="var(--sw-primary)" />
+              <text x="660" y="80" textAnchor="middle" fontSize="13" fontWeight="700" fill="#FFFFFF">用户自主确认输出</text>
+            </svg>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

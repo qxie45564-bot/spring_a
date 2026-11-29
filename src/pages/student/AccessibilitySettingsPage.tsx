@@ -7,6 +7,7 @@ import {
   RotateCcw,
   Shield,
   Sliders,
+  Sparkles,
   Trash2,
   Undo2,
 } from 'lucide-react';
@@ -14,6 +15,7 @@ import { InputMode, ThemeMode } from '../../types/platform';
 import { useAppStore } from '../../store/useAppStore';
 import { AppShell } from '../../components/common/AppShell';
 import { StatusNotice, TouchButton } from '../../components/common/DesignSystemPrimitives';
+import { MotionSettings } from '../../components/motion/MotionPrimitives';
 
 type SettingsTab = 'visual' | 'touch' | 'input' | 'ai' | 'privacy';
 
@@ -224,6 +226,14 @@ export const AccessibilitySettingsPage: React.FC = () => {
                     >
                       {settings.focusHighlight ? '✓ 已增强焦点高亮框' : '增强键盘焦点高亮'}
                     </TouchButton>
+                  </div>
+
+                  <div className="pt-4 border-t space-y-3" style={{ borderColor: 'var(--sw-border)' }}>
+                    <h4 className="text-base font-bold flex items-center gap-2">
+                      <Sparkles className="w-4 h-4" style={{ color: 'var(--sw-primary)' }} />
+                      <span>动态效果与无障碍动效模式</span>
+                    </h4>
+                    <MotionSettings />
                   </div>
                 </>
               )}
@@ -507,6 +517,10 @@ export const AccessibilitySettingsPage: React.FC = () => {
               <div className="flex justify-between">
                 <dt>AI 补偿状态</dt>
                 <dd>{settings.compensationPaused ? '已暂停' : '开启'}</dd>
+              </div>
+              <div className="flex justify-between">
+                <dt>动效策略等级</dt>
+                <dd>{settings.reduceMotion ? 'static (强制减弱)' : settings.motionLevel}</dd>
               </div>
             </dl>
           </aside>

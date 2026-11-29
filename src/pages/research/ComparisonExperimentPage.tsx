@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowRight, Pause, Play, RotateCcw, SkipForward } from 'lucide-react';
+import { ArrowRight, Eye, Pause, Play, RotateCcw, SkipForward } from 'lucide-react';
 import {
   KEYBOARD_CANVAS_HEIGHT,
   KEYBOARD_CANVAS_WIDTH,
@@ -11,6 +11,7 @@ import { RawTouchEvent } from '../../types/platform';
 import { useAppStore } from '../../store/useAppStore';
 import { AppShell } from '../../components/common/AppShell';
 import { DemoNoticeBar, TouchButton } from '../../components/common/DesignSystemPrimitives';
+import { AnimatedMetric } from '../../components/motion/MotionPrimitives';
 
 export const ComparisonExperimentPage: React.FC = () => {
   const { settings } = useAppStore();
@@ -18,6 +19,7 @@ export const ComparisonExperimentPage: React.FC = () => {
   const [customEvents, setCustomEvents] = useState<RawTouchEvent[]>([]);
   const [visibleCount, setVisibleCount] = useState(DEMO_TOUCH_SCENARIOS[0].events.length);
   const [playing, setPlaying] = useState(false);
+  const [showInspector, setShowInspector] = useState(false);
 
   const scenario = DEMO_TOUCH_SCENARIOS.find((s) => s.id === scenarioId) ?? DEMO_TOUCH_SCENARIOS[0];
   const allEvents = useMemo(() => [...scenario.events, ...customEvents], [scenario, customEvents]);
@@ -117,6 +119,14 @@ export const ComparisonExperimentPage: React.FC = () => {
               icon={<RotateCcw className="w-4 h-4" />}
             >
               重置样本
+            </TouchButton>
+            <TouchButton
+              size="compact"
+              variant={showInspector ? 'tech' : 'secondary'}
+              onClick={() => setShowInspector((v) => !v)}
+              icon={<Eye className="w-4 h-4" />}
+            >
+              {showInspector ? '收起处理过程' : '查看处理过程'}
             </TouchButton>
           </div>
         </section>
@@ -273,33 +283,83 @@ export const ComparisonExperimentPage: React.FC = () => {
         <section aria-label="实时指标对比" className="sw-tech-card p-4 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3 text-xs font-mono">
           <div className="p-3 rounded-lg" style={{ backgroundColor: 'var(--sw-bg)' }}>
             <span className="font-sans" style={{ color: 'var(--sw-text-secondary)' }}>原始事件数</span>
-            <p className="text-lg font-bold mt-1">{summary.rawEventCount}</p>
+            <p className="text-lg font-bold mt-1"><AnimatedMetric value={summary.rawEventCount} /></p>
           </div>
           <div className="p-3 rounded-lg" style={{ backgroundColor: 'var(--sw-bg)' }}>
             <span className="font-sans" style={{ color: 'var(--sw-text-secondary)' }}>传统误触/漏击</span>
-            <p className="text-lg font-bold mt-1" style={{ color: 'var(--sw-error)' }}>{summary.traditionalMisTouchCount}</p>
+            <p className="text-lg font-bold mt-1" style={{ color: 'var(--sw-error)' }}>
+              <AnimatedMetric value={summary.traditionalMisTouchCount} />
+            </p>
           </div>
           <div className="p-3 rounded-lg" style={{ backgroundColor: 'var(--sw-bg)' }}>
             <span className="font-sans" style={{ color: 'var(--sw-text-secondary)' }}>AI过滤回弹/擦碰</span>
-            <p className="text-lg font-bold mt-1" style={{ color: 'var(--sw-primary)' }}>{summary.aiFilteredCount}</p>
+            <p className="text-lg font-bold mt-1" style={{ color: 'var(--sw-primary)' }}>
+              <AnimatedMetric value={summary.aiFilteredCount} />
+            </p>
           </div>
           <div className="p-3 rounded-lg" style={{ backgroundColor: 'var(--sw-bg)' }}>
             <span className="font-sans" style={{ color: 'var(--sw-text-secondary)' }}>AI位置偏移补偿</span>
-            <p className="text-lg font-bold mt-1" style={{ color: 'var(--sw-primary)' }}>{summary.aiCompensatedCount}</p>
+            <p className="text-lg font-bold mt-1" style={{ color: 'var(--sw-primary)' }}>
+              <AnimatedMetric value={summary.aiCompensatedCount} />
+            </p>
           </div>
           <div className="p-3 rounded-lg" style={{ backgroundColor: 'var(--sw-bg)' }}>
             <span className="font-sans" style={{ color: 'var(--sw-text-secondary)' }}>传统有效输入率</span>
-            <p className="text-lg font-bold mt-1">{summary.traditionalValidRate}%</p>
+            <p className="text-lg font-bold mt-1"><AnimatedMetric value={summary.traditionalValidRate} suffix="%" /></p>
           </div>
           <div className="p-3 rounded-lg" style={{ backgroundColor: 'var(--sw-bg)' }}>
             <span className="font-sans" style={{ color: 'var(--sw-text-secondary)' }}>AI有效输入率</span>
-            <p className="text-lg font-bold mt-1" style={{ color: 'var(--sw-success)' }}>{summary.aiValidRate}%</p>
+            <p className="text-lg font-bold mt-1" style={{ color: 'var(--sw-success)' }}>
+              <AnimatedMetric value={summary.aiValidRate} suffix="%" />
+            </p>
           </div>
           <div className="p-3 rounded-lg" style={{ backgroundColor: 'var(--sw-bg)' }}>
             <span className="font-sans" style={{ color: 'var(--sw-text-secondary)' }}>平均推理耗时</span>
-            <p className="text-lg font-bold mt-1">{summary.avgLatencyMs} ms</p>
+            <p className="text-lg font-bold mt-1"><AnimatedMetric value={summary.avgLatencyMs} decimals={1} suffix=" ms" /></p>
           </div>
         </section>
+
+        {/* Optional Frame-by-Frame Inspector (honest inclusion of uncertain / filtered steps) */}
+        {showInspector && (
+          <section className="sw-tech-card p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-sm font-bold">逐帧处理过程明细（含边界不确定与待确认样本）</h3>
+              <span className="text-xs" style={{ color: 'var(--sw-text-secondary)' }}>
+                当前已回放 {steps.length} / {allEvents.length} 帧
+              </span>
+            </div>
+            <div className="overflow-x-auto max-h-[260px]">
+              <table className="w-full text-left text-xs border-collapse font-mono">
+                <thead>
+                  <tr className="border-b" style={{ borderColor: 'var(--sw-tech-border)' }}>
+                    <th className="py-2 px-2">帧#</th>
+                    <th className="py-2 px-2">物理坐标</th>
+                    <th className="py-2 px-2">传统判定</th>
+                    <th className="py-2 px-2">AI 判定与状态</th>
+                    <th className="py-2 px-2 font-sans">决策依据</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y" style={{ borderColor: 'var(--sw-tech-border)' }}>
+                  {steps.map((st, idx) => (
+                    <tr key={st.event.id}>
+                      <td className="py-2 px-2">#{idx + 1}</td>
+                      <td className="py-2 px-2">({st.event.x}, {st.event.y}) · {st.event.dwellMs}ms</td>
+                      <td className="py-2 px-2" style={{ color: st.traditionalKey ? 'inherit' : 'var(--sw-error)' }}>
+                        {st.traditionalKey ?? '漏击丢弃'}
+                      </td>
+                      <td className="py-2 px-2" style={{ color: st.aiResult.requiresUserConfirm ? 'var(--sw-warning)' : 'var(--sw-primary)' }}>
+                        {st.aiResult.compensatedKey ?? (st.aiResult.requiresUserConfirm ? '边界待确认' : '防抖/误触过滤')}
+                      </td>
+                      <td className="py-2 px-2 font-sans" style={{ color: 'var(--sw-text-secondary)' }}>
+                        {st.aiResult.reason}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
       </div>
     </AppShell>
   );

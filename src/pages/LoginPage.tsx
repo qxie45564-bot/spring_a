@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { motion } from 'motion/react';
 import {
   AlertCircle,
   ArrowRight,
@@ -17,22 +18,35 @@ import {
   UserCheck,
   X,
 } from 'lucide-react';
-import { UserRole } from '../types/platform';
 import { useAppStore } from '../store/useAppStore';
 import { SpringWingLogo } from '../components/common/SpringWingLogo';
 import { TouchButton } from '../components/common/DesignSystemPrimitives';
+import { MOTION_EASING, useEffectiveMotion } from '../components/motion/MotionPrimitives';
 import { apiService } from '../services/apiService';
 
 export const LoginPage: React.FC = () => {
   const { loginAs, settings, setThemeMode } = useAppStore();
+  const { isStatic, durationNormal } = useEffectiveMotion();
   const [selectedPortal, setSelectedPortal] = useState<'student' | 'teacher' | 'researcher'>('student');
   const [account, setAccount] = useState('lin_student');
   const [password, setPassword] = useState('springwing2026');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [loading, setLoading] = useState(false);
+  const [transitioningOut, setTransitioningOut] = useState(false);
+  const [skipIntro, setSkipIntro] = useState(false);
+  const [introFinished, setIntroFinished] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [modalContent, setModalContent] = useState<'help' | 'privacy' | 'forgot' | null>(null);
+
+  useEffect(() => {
+    if (isStatic || skipIntro) {
+      setIntroFinished(true);
+      return;
+    }
+    const t = window.setTimeout(() => setIntroFinished(true), 1350);
+    return () => window.clearTimeout(t);
+  }, [isStatic, skipIntro]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -44,7 +58,10 @@ export const LoginPage: React.FC = () => {
     setLoading(true);
     try {
       await apiService.login({ account, role: selectedPortal });
-      loginAs(selectedPortal, account);
+      setTransitioningOut(true);
+      window.setTimeout(() => {
+        loginAs(selectedPortal, account);
+      }, isStatic ? 0 : 180);
     } finally {
       setLoading(false);
     }
@@ -52,11 +69,16 @@ export const LoginPage: React.FC = () => {
 
   const handleAccessibleQuickLogin = () => {
     setErrorMsg('');
-    loginAs(selectedPortal, selectedPortal === 'student' ? '林同学（无障碍入口）' : undefined);
+    setTransitioningOut(true);
+    window.setTimeout(() => {
+      loginAs(selectedPortal, selectedPortal === 'student' ? '林同学（无障碍入口）' : undefined);
+    }, isStatic ? 0 : 160);
   };
 
   return (
-    <div
+    <motion.div
+      animate={{ opacity: transitioningOut ? 0 : 1 }}
+      transition={{ duration: isStatic ? 0 : 0.18, ease: 'easeOut' }}
       className="min-h-screen flex flex-col lg:flex-row"
       style={{ backgroundColor: 'var(--sw-bg)', color: 'var(--sw-text)' }}
     >
@@ -70,14 +92,35 @@ export const LoginPage: React.FC = () => {
         }}
       >
         <div className="flex items-center justify-between gap-4">
-          <SpringWingLogo size={46} variant="student" showWordmark />
+          <SpringWingLogo
+            size={46}
+            variant="student"
+            showWordmark
+            animateEntrance
+            skipAnimation={skipIntro}
+            slogan="让每一种表达，都能被准确理解"
+          />
           <div className="flex items-center gap-2">
+            {!introFinished && !isStatic && (
+              <button
+                type="button"
+                onClick={() => setSkipIntro(true)}
+                className="min-h-[44px] px-3 rounded-[10px] border text-xs font-medium cursor-pointer"
+                style={{
+                  backgroundColor: 'var(--sw-surface)',
+                  borderColor: 'var(--sw-border)',
+                  color: 'var(--sw-text-secondary)',
+                }}
+              >
+                跳过动效
+              </button>
+            )}
             <button
               type="button"
               onClick={() =>
                 setThemeMode(settings.themeMode === 'high-contrast' ? 'light' : 'high-contrast')
               }
-              className="min-h-[44px] px-3.5 rounded-[10px] border text-xs font-semibold cursor-pointer"
+              className="min-h-[44px] px-3.5 rounded-[10px] border text-xs font-semibold cursor-pointer transition-colors"
               style={{
                 backgroundColor: 'var(--sw-surface)',
                 borderColor: 'var(--sw-border)',
@@ -125,21 +168,36 @@ export const LoginPage: React.FC = () => {
                 strokeWidth="1.5"
               />
               {/* Soft organic sunrise / growth arc */}
-              <circle cx="222" cy="86" r="46" fill="var(--sw-accent)" fillOpacity="0.18" />
-              {/* Primary abstract wing curves */}
-              <path
+              <motion.circle
+                cx="222"
+                cy="86"
+                r="46"
+                fill="var(--sw-accent)"
+                fillOpacity="0.18"
+                initial={isStatic || skipIntro ? false : { opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.45, delay: 0.25 }}
+              />
+              {/* Primary abstract wing curves (one-shot draw from center outward) */}
+              <motion.path
                 d="M48 192 C72 120, 128 76, 250 66 C222 126, 174 162, 108 172"
                 fill="none"
                 stroke="var(--sw-primary)"
                 strokeWidth="4.5"
                 strokeLinecap="round"
+                initial={isStatic || skipIntro ? false : { pathLength: 0, opacity: 0.2 }}
+                animate={{ pathLength: 1, opacity: 1 }}
+                transition={{ duration: 0.7, delay: 0.2, ease: MOTION_EASING }}
               />
-              <path
+              <motion.path
                 d="M66 210 C118 198, 184 166, 238 118"
                 fill="none"
                 stroke="var(--sw-accent)"
                 strokeWidth="3.5"
                 strokeLinecap="round"
+                initial={isStatic || skipIntro ? false : { pathLength: 0, opacity: 0.2 }}
+                animate={{ pathLength: 1, opacity: 1 }}
+                transition={{ duration: 0.65, delay: 0.32, ease: MOTION_EASING }}
               />
               {/* Subtle trajectory grid lines */}
               <path
@@ -151,13 +209,55 @@ export const LoginPage: React.FC = () => {
                 opacity="0.5"
               />
               {/* Interaction intent nodes */}
-              <circle cx="108" cy="172" r="7" fill="var(--sw-primary)" />
-              <circle cx="164" cy="120" r="6" fill="var(--sw-accent)" />
-              <circle cx="250" cy="66" r="8" fill="var(--sw-primary)" />
-              <circle cx="238" cy="118" r="5" fill="var(--sw-primary)" opacity="0.7" />
-              <text x="48" y="228" fontSize="12" fill="var(--sw-text-secondary)" fontWeight="600">
+              <motion.circle
+                cx="108"
+                cy="172"
+                r="7"
+                fill="var(--sw-primary)"
+                initial={isStatic || skipIntro ? false : { opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.25, delay: 0.1 }}
+              />
+              <motion.circle
+                cx="164"
+                cy="120"
+                r="6"
+                fill="var(--sw-accent)"
+                initial={isStatic || skipIntro ? false : { opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.25, delay: 0.55 }}
+              />
+              <motion.circle
+                cx="250"
+                cy="66"
+                r="8"
+                fill="var(--sw-primary)"
+                initial={isStatic || skipIntro ? false : { opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.25, delay: 0.72 }}
+              />
+              <motion.circle
+                cx="238"
+                cy="118"
+                r="5"
+                fill="var(--sw-primary)"
+                opacity="0.7"
+                initial={isStatic || skipIntro ? false : { opacity: 0 }}
+                animate={{ opacity: 0.7 }}
+                transition={{ duration: 0.25, delay: 0.8 }}
+              />
+              <motion.text
+                x="48"
+                y="228"
+                fontSize="12"
+                fill="var(--sw-text-secondary)"
+                fontWeight="600"
+                initial={isStatic || skipIntro ? false : { opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.3, delay: 0.9 }}
+              >
                 感知 · 建模 · 识别 · 表达
-              </text>
+              </motion.text>
             </svg>
           </div>
         </div>
@@ -200,7 +300,12 @@ export const LoginPage: React.FC = () => {
         className="lg:w-[46%] p-6 sm:p-10 lg:p-14 flex flex-col justify-center"
         style={{ backgroundColor: 'var(--sw-surface)' }}
       >
-        <div className="w-full max-w-md mx-auto space-y-6">
+        <motion.div
+          initial={isStatic ? false : { opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: durationNormal, ease: 'easeOut' }}
+          className="w-full max-w-md mx-auto space-y-6"
+        >
           <div>
             <h2 className="text-2xl sm:text-3xl font-bold">欢迎使用春和有翼</h2>
             <p className="text-sm mt-1.5" style={{ color: 'var(--sw-text-secondary)' }}>
@@ -234,7 +339,7 @@ export const LoginPage: React.FC = () => {
                           : 'zhang_researcher'
                     );
                   }}
-                  className="min-h-[64px] px-3 py-2.5 rounded-[12px] border flex flex-col items-center justify-center gap-1.5 text-sm font-semibold cursor-pointer transition-colors"
+                  className="min-h-[64px] px-3 py-2.5 rounded-[12px] border flex flex-col items-center justify-center gap-1.5 text-sm font-semibold cursor-pointer transition-colors duration-150"
                   style={{
                     backgroundColor: active ? 'var(--sw-surface-soft)' : 'var(--sw-surface)',
                     borderColor: active ? 'var(--sw-primary)' : 'var(--sw-border)',
@@ -249,8 +354,11 @@ export const LoginPage: React.FC = () => {
           </div>
 
           {errorMsg && (
-            <div
+            <motion.div
               role="alert"
+              initial={isStatic ? false : { opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.16, ease: 'easeOut' }}
               className="p-3.5 rounded-[12px] border flex items-start gap-2.5 text-sm"
               style={{ borderColor: 'var(--sw-error)', color: 'var(--sw-error)' }}
             >
@@ -259,7 +367,7 @@ export const LoginPage: React.FC = () => {
                 <p className="font-semibold">登录提示</p>
                 <p>{errorMsg}</p>
               </div>
-            </div>
+            </motion.div>
           )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -385,7 +493,7 @@ export const LoginPage: React.FC = () => {
               <span>隐私政策与数据授权说明</span>
             </button>
           </div>
-        </div>
+        </motion.div>
       </section>
 
       {modalContent && (
@@ -437,6 +545,6 @@ export const LoginPage: React.FC = () => {
           </div>
         </div>
       )}
-    </div>
+    </motion.div>
   );
 };

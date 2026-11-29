@@ -43,6 +43,8 @@ export type InputMode =
 
 export type ThemeMode = 'light' | 'dark' | 'high-contrast' | 'low-stimulus';
 
+export type MotionLevel = 'standard' | 'low' | 'static';
+
 export interface AccessibilitySettings {
   fontScale: number; // 0.9 - 1.5
   uiScale: number; // 0.9 - 1.25
@@ -55,6 +57,7 @@ export interface AccessibilitySettings {
   compensationRadiusPx: number; // 12 - 48
   candidateCount: 2 | 3;
   themeMode: ThemeMode;
+  motionLevel: MotionLevel;
   reduceMotion: boolean;
   focusHighlight: boolean;
   defaultInputMode: InputMode;

@@ -74,7 +74,7 @@ export const StudentHomePage: React.FC = () => {
         {/* Non-uniform hierarchical core function entry cards */}
         <section aria-label="核心学习与表达入口" className="grid grid-cols-1 lg:grid-cols-12 gap-5">
           {/* Primary Dominant Card: Intelligent Input Workbench (7 cols) */}
-          <div className="lg:col-span-7 sw-card p-6 sm:p-8 flex flex-col justify-between gap-6">
+          <div className="lg:col-span-7 sw-card p-6 sm:p-8 flex flex-col justify-between gap-6 group hover:border-[var(--sw-primary)] hover:shadow-md active:bg-[var(--sw-surface-soft)]">
             <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-5">
               <div className="space-y-3 max-w-md">
                 <span className="text-sm font-semibold" style={{ color: 'var(--sw-primary)' }}>
@@ -88,7 +88,7 @@ export const StudentHomePage: React.FC = () => {
               {/* Abstract keyboard & trajectory graphic */}
               <svg
                 viewBox="0 0 140 100"
-                className="w-32 h-24 shrink-0"
+                className="w-32 h-24 shrink-0 transition-opacity duration-200"
                 aria-hidden="true"
               >
                 <rect x="6" y="14" width="128" height="72" rx="14" fill="var(--sw-surface-soft)" stroke="var(--sw-border)" strokeWidth="1.5" />
@@ -125,10 +125,10 @@ export const StudentHomePage: React.FC = () => {
           {/* Right Column Stacked Asymmetric Cards (5 cols) */}
           <div className="lg:col-span-5 flex flex-col gap-5">
             {/* Formula Editor Card */}
-            <div className="sw-card p-6 flex items-center justify-between gap-4">
+            <div className="sw-card p-6 flex items-center justify-between gap-4 group hover:border-[var(--sw-primary)] hover:shadow-md active:bg-[var(--sw-surface-soft)]">
               <div className="space-y-2">
                 <h3 className="text-xl font-bold flex items-center gap-2">
-                  <Sigma className="w-5 h-5" style={{ color: 'var(--sw-primary)' }} aria-hidden="true" />
+                  <Sigma className="w-5 h-5 transition-colors duration-150 group-hover:text-[#E8B36C]" style={{ color: 'var(--sw-primary)' }} aria-hidden="true" />
                   <span>学科公式编辑</span>
                 </h3>
                 <p className="text-sm" style={{ color: 'var(--sw-text-secondary)' }}>
@@ -146,7 +146,7 @@ export const StudentHomePage: React.FC = () => {
                 </div>
               </div>
               <div
-                className="w-20 h-20 rounded-[14px] flex items-center justify-center shrink-0 font-mono text-lg font-bold"
+                className="w-20 h-20 rounded-[14px] flex items-center justify-center shrink-0 font-mono text-lg font-bold transition-colors duration-150"
                 style={{ backgroundColor: 'var(--sw-surface-soft)', color: 'var(--sw-primary-hover)' }}
                 aria-hidden="true"
               >
@@ -156,10 +156,10 @@ export const StudentHomePage: React.FC = () => {
 
             {/* Learning Space + Independent Exam */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 flex-1">
-              <div className="sw-card p-5 flex flex-col justify-between gap-3">
+              <div className="sw-card p-5 flex flex-col justify-between gap-3 group hover:border-[var(--sw-primary)] hover:shadow-md active:bg-[var(--sw-surface-soft)]">
                 <div className="space-y-1.5">
                   <h3 className="text-lg font-bold flex items-center gap-2">
-                    <BookOpen className="w-5 h-5" style={{ color: 'var(--sw-primary)' }} aria-hidden="true" />
+                    <BookOpen className="w-5 h-5 transition-colors duration-150 group-hover:text-[#E8B36C]" style={{ color: 'var(--sw-primary)' }} aria-hidden="true" />
                     <span>学习空间</span>
                   </h3>
                   <p className="text-sm" style={{ color: 'var(--sw-text-secondary)' }}>
@@ -175,10 +175,10 @@ export const StudentHomePage: React.FC = () => {
                 </TouchButton>
               </div>
 
-              <div className="sw-card p-5 flex flex-col justify-between gap-3">
+              <div className="sw-card p-5 flex flex-col justify-between gap-3 group hover:border-[var(--sw-primary)] hover:shadow-md active:bg-[var(--sw-surface-soft)]">
                 <div className="space-y-1.5">
                   <h3 className="text-lg font-bold flex items-center gap-2">
-                    <ClipboardCheck className="w-5 h-5" style={{ color: 'var(--sw-primary)' }} aria-hidden="true" />
+                    <ClipboardCheck className="w-5 h-5 transition-colors duration-150 group-hover:text-[#E8B36C]" style={{ color: 'var(--sw-primary)' }} aria-hidden="true" />
                     <span>独立答题</span>
                   </h3>
                   <p className="text-sm" style={{ color: 'var(--sw-text-secondary)' }}>
@@ -202,7 +202,14 @@ export const StudentHomePage: React.FC = () => {
           <section aria-label="个性化交互状态" className="lg:col-span-5 sw-card p-6 space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="text-xl font-bold">个性化交互状态</h3>
-              <span className="inline-flex items-center gap-1.5 text-sm font-semibold" style={{ color: 'var(--sw-success)' }}>
+              <span
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-sm font-semibold transition-colors duration-200"
+                style={{
+                  color: 'var(--sw-success)',
+                  borderColor: 'var(--sw-success)',
+                  backgroundColor: 'var(--sw-surface-soft)',
+                }}
+              >
                 <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
                 已就绪
               </span>

@@ -32,10 +32,12 @@ import {
   WifiOff,
   X,
 } from 'lucide-react';
+import { motion } from 'motion/react';
 import { InputMode, PortalType, RouteId } from '../../types/platform';
 import { getPortalFromRoute, useAppStore } from '../../store/useAppStore';
 import { SpringWingLogo } from './SpringWingLogo';
 import { TouchButton } from './DesignSystemPrimitives';
+import { AnimatedPage, MotionSettings, useEffectiveMotion } from '../motion/MotionPrimitives';
 
 interface NavItem {
   id: RouteId;
@@ -140,6 +142,7 @@ export const AppShell: React.FC<AppShellProps> = ({
   } = useAppStore();
 
   const portal: PortalType = getPortalFromRoute(route);
+  const { isStandard, isStatic } = useEffectiveMotion();
   const [rightOpen, setRightOpen] = useState(false);
   const [quickA11yOpen, setQuickA11yOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
@@ -221,8 +224,16 @@ export const AppShell: React.FC<AppShellProps> = ({
                       : 'var(--sw-primary)'
                     : 'transparent',
                 }}
-                className="w-full min-h-[48px] px-3.5 py-2.5 rounded-[12px] border text-left flex items-center gap-3 text-sm font-semibold transition-colors cursor-pointer"
+                className="relative w-full min-h-[48px] px-3.5 py-2.5 rounded-[12px] border text-left flex items-center gap-3 text-sm font-semibold transition-colors duration-150 cursor-pointer"
               >
+                {active && (
+                  <motion.span
+                    layoutId={isStandard && !isStatic ? 'sw-nav-active-bar' : undefined}
+                    aria-hidden="true"
+                    className="w-1 h-5 rounded-full shrink-0"
+                    style={{ backgroundColor: isResearch ? '#E8B36C' : 'var(--sw-primary)' }}
+                  />
+                )}
                 {item.icon}
                 <span className="truncate">{item.label}</span>
               </button>
@@ -286,12 +297,12 @@ export const AppShell: React.FC<AppShellProps> = ({
           </div>
 
           {/* Right Utility Controls */}
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button
               type="button"
               onClick={toggleMic}
               aria-label={micActive ? '关闭麦克风监听' : '开启麦克风监听'}
-              className="min-h-[44px] px-3 rounded-[10px] border inline-flex items-center gap-1.5 text-xs font-medium cursor-pointer whitespace-nowrap"
+              className="hidden sm:inline-flex min-h-[44px] px-3 rounded-[10px] border items-center gap-1.5 text-xs font-medium cursor-pointer whitespace-nowrap transition-colors duration-150"
               style={{
                 borderColor: micActive ? 'var(--sw-primary)' : 'var(--sw-border)',
                 backgroundColor: micActive ? 'var(--sw-surface-soft)' : 'var(--sw-surface)',
@@ -314,7 +325,7 @@ export const AppShell: React.FC<AppShellProps> = ({
               type="button"
               onClick={() => setQuickA11yOpen(true)}
               aria-label="打开无障碍快捷设置"
-              className="min-h-[44px] px-3 rounded-[10px] border inline-flex items-center gap-1.5 text-xs font-semibold cursor-pointer whitespace-nowrap"
+              className="min-h-[44px] px-2.5 sm:px-3 rounded-[10px] border inline-flex items-center gap-1.5 text-xs font-semibold cursor-pointer whitespace-nowrap transition-colors duration-150"
               style={{
                 borderColor: 'var(--sw-border)',
                 backgroundColor: 'var(--sw-surface-soft)',
@@ -329,7 +340,7 @@ export const AppShell: React.FC<AppShellProps> = ({
               type="button"
               onClick={() => setHelpOpen(true)}
               aria-label="查看操作帮助"
-              className="min-h-[44px] px-3 rounded-[10px] border inline-flex items-center gap-1.5 text-xs font-medium cursor-pointer whitespace-nowrap"
+              className="hidden sm:inline-flex min-h-[44px] px-3 rounded-[10px] border items-center gap-1.5 text-xs font-medium cursor-pointer whitespace-nowrap transition-colors duration-150"
               style={{
                 borderColor: 'var(--sw-border)',
                 backgroundColor: 'var(--sw-surface)',
@@ -346,7 +357,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                 onClick={() => setRightOpen((v) => !v)}
                 aria-expanded={rightOpen}
                 aria-label={rightOpen ? `收起${rightPanelTitle}` : `展开${rightPanelTitle}`}
-                className="min-h-[44px] px-3 rounded-[10px] border inline-flex items-center gap-1.5 text-xs font-medium cursor-pointer whitespace-nowrap"
+                className="min-h-[44px] px-2.5 sm:px-3 rounded-[10px] border inline-flex items-center gap-1.5 text-xs font-medium cursor-pointer whitespace-nowrap transition-colors duration-150"
                 style={{
                   borderColor: 'var(--sw-primary)',
                   backgroundColor: rightOpen ? 'var(--sw-primary)' : 'var(--sw-surface)',
@@ -362,7 +373,7 @@ export const AppShell: React.FC<AppShellProps> = ({
               type="button"
               onClick={logout}
               aria-label="安全退出登录"
-              className="min-h-[44px] px-3 rounded-[10px] border inline-flex items-center gap-1.5 text-xs font-medium cursor-pointer whitespace-nowrap"
+              className="min-h-[44px] px-2.5 sm:px-3 rounded-[10px] border inline-flex items-center gap-1.5 text-xs font-medium cursor-pointer whitespace-nowrap transition-colors duration-150"
               style={{
                 borderColor: 'var(--sw-border)',
                 color: 'var(--sw-text-secondary)',
@@ -377,12 +388,17 @@ export const AppShell: React.FC<AppShellProps> = ({
         {/* Content + Optional Collapsible Right Panel */}
         <div className="flex-1 flex min-h-0">
           <main className="flex-1 min-w-0 p-4 sm:p-6 pb-24 lg:pb-8 overflow-y-auto">
-            {children}
+            <AnimatedPage routeKey={route}>
+              {children}
+            </AnimatedPage>
           </main>
 
           {rightPanel && rightOpen && (
-            <aside
+            <motion.aside
               aria-label={rightPanelTitle}
+              initial={isStatic ? false : { opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.22, ease: 'easeInOut' }}
               className="w-full sm:w-[320px] shrink-0 border-l p-5 overflow-y-auto"
               style={{
                 backgroundColor: 'var(--sw-surface)',
@@ -402,7 +418,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                 </button>
               </div>
               {rightPanel}
-            </aside>
+            </motion.aside>
           )}
         </div>
       </div>
@@ -541,6 +557,8 @@ export const AppShell: React.FC<AppShellProps> = ({
                   className="w-full accent-[#397D76]"
                 />
               </div>
+
+              <MotionSettings compact />
 
               <div className="flex flex-wrap gap-2.5 pt-2">
                 <TouchButton

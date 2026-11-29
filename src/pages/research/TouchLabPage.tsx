@@ -19,6 +19,13 @@ import { RawTouchEvent, TouchIntentResult } from '../../types/platform';
 import { useAppStore } from '../../store/useAppStore';
 import { AppShell } from '../../components/common/AppShell';
 import { DemoNoticeBar, TouchButton } from '../../components/common/DesignSystemPrimitives';
+import {
+  AlgorithmNode,
+  AnimatedMetric,
+  DataFlowPath,
+  ProbabilityBar,
+  TouchTrajectory,
+} from '../../components/motion/MotionPrimitives';
 
 const PIPELINE_STAGES = [
   { id: 1, title: '1. 原始触控事件采集', desc: '获取屏幕物理坐标 (X,Y)、按压持续时长 dwellMs 与前次间隔 Δt' },
@@ -319,18 +326,24 @@ export const TouchLabPage: React.FC = () => {
                     />
                   ))}
 
-                {/* Trajectory line connecting sequential events */}
-                {vizMode === 'trajectory' && processed.length > 1 && (
-                  <polyline
-                    fill="none"
-                    stroke="#4F7FA8"
-                    strokeWidth="2"
-                    strokeDasharray="5 4"
-                    points={processed.map((p) => `${p.event.x},${p.event.y}`).join(' ')}
+                {/* Trajectory line + compensated vector via TouchTrajectory */}
+                {vizMode === 'trajectory' && (
+                  <TouchTrajectory
+                    points={processed.slice(0, currentIdx + 1).map((p) => ({ x: p.event.x, y: p.event.y }))}
+                    compensatedLine={
+                      currentPair?.result.compensatedPos
+                        ? {
+                            fromX: currentPair.event.x,
+                            fromY: currentPair.event.y,
+                            toX: currentPair.result.compensatedPos.x,
+                            toY: currentPair.result.compensatedPos.y,
+                          }
+                        : null
+                    }
                   />
                 )}
 
-                {/* Scatter points + compensation offset arrow */}
+                {/* Scatter points + non-trajectory compensation vector */}
                 {processed.map((p, idx) => {
                   const active = idx === currentIdx;
                   const isFiltered =
@@ -338,7 +351,7 @@ export const TouchLabPage: React.FC = () => {
                     p.result.classification === 'short_accidental_tap';
                   return (
                     <g key={p.event.id}>
-                      {active && p.result.compensatedPos && (
+                      {vizMode !== 'trajectory' && active && p.result.compensatedPos && (
                         <line
                           x1={p.event.x}
                           y1={p.event.y}
@@ -406,49 +419,42 @@ export const TouchLabPage: React.FC = () => {
             </div>
           </section>
 
-          {/* Column 2: 9-Stage Interactive AI Intent Pipeline (4 cols) */}
+          {/* Column 2: 9-Stage Interactive AI Intent Pipeline + 6D Features (4 cols) */}
           <section className="xl:col-span-4 sw-tech-card p-4 space-y-3">
             <h2 className="text-base font-bold">中栏：AI 意图识别九阶段流水线</h2>
 
             <div className="space-y-1.5">
-              {PIPELINE_STAGES.map((stage) => {
-                const active = activeStage === stage.id;
-                return (
-                  <button
-                    key={stage.id}
-                    type="button"
-                    onClick={() => setActiveStage(stage.id)}
-                    className="w-full px-3 py-2 rounded-[10px] border text-left cursor-pointer transition-colors"
-                    style={{
-                      backgroundColor: active ? 'var(--sw-tech-nav)' : 'var(--sw-bg)',
-                      color: active ? '#FFFFFF' : 'var(--sw-text)',
-                      borderColor: active ? 'var(--sw-tech-blue)' : 'var(--sw-tech-border)',
-                    }}
-                  >
-                    <p className="text-xs font-bold">{stage.title}</p>
-                    {active && <p className="text-xs opacity-90 mt-1">{stage.desc}</p>}
-                  </button>
-                );
-              })}
+              {PIPELINE_STAGES.map((stage) => (
+                <AlgorithmNode
+                  key={stage.id}
+                  title={stage.title}
+                  desc={stage.desc}
+                  status={
+                    stage.id < activeStage ? 'done' : stage.id === activeStage ? 'active' : 'idle'
+                  }
+                  onClick={() => setActiveStage(stage.id)}
+                />
+              ))}
             </div>
 
             {currentPair && (
-              <div className="p-3.5 rounded-[12px] border text-xs space-y-1.5 font-mono" style={{ borderColor: 'var(--sw-tech-border)', backgroundColor: 'var(--sw-bg)' }}>
-                <div className="flex justify-between">
-                  <span>模型版本</span>
-                  <span>{modelVariant}</span>
+              <div className="p-3.5 rounded-[12px] border text-xs space-y-2 font-mono" style={{ borderColor: 'var(--sw-tech-border)', backgroundColor: 'var(--sw-bg)' }}>
+                <p className="font-sans font-bold text-xs">6 维时空特征向量（当前事件）</p>
+                <div className="grid grid-cols-2 gap-1.5 text-[11px]">
+                  <div>X/Y: ({currentPair.event.x}, {currentPair.event.y})</div>
+                  <div>dwell: <AnimatedMetric value={currentPair.event.dwellMs} suffix="ms" /></div>
+                  <div>Δt: <AnimatedMetric value={currentPair.event.deltaFromPrevMs} suffix="ms" /></div>
+                  <div>防抖窗: {settings.debounceMs}ms</div>
+                  <div>补偿半径: +{settings.compensationRadiusPx}px</div>
+                  <div>模型: {modelVariant.replace('_sim', '')}</div>
                 </div>
-                <div className="flex justify-between">
-                  <span>特征维度</span>
-                  <span>6 维时空特征</span>
-                </div>
-                <div className="flex justify-between">
+                <div className="flex justify-between pt-1 border-t" style={{ borderColor: 'var(--sw-tech-border)' }}>
                   <span>最高候选置信度</span>
-                  <span>{(currentPair.result.confidence * 100).toFixed(1)}%</span>
+                  <AnimatedMetric value={currentPair.result.confidence * 100} decimals={1} suffix="%" />
                 </div>
                 <div className="flex justify-between">
                   <span>推理耗时</span>
-                  <span>{currentPair.result.inferenceLatencyMs} ms</span>
+                  <AnimatedMetric value={currentPair.result.inferenceLatencyMs} decimals={1} suffix=" ms" />
                 </div>
                 <div className="pt-1 font-sans text-xs" style={{ color: 'var(--sw-text-secondary)' }}>
                   策略说明：{currentPair.result.reason}
@@ -487,21 +493,12 @@ export const TouchLabPage: React.FC = () => {
                     <p className="text-xs" style={{ color: 'var(--sw-text-secondary)' }}>当前事件无按键候选</p>
                   ) : (
                     currentPair.result.candidates.map((cand) => (
-                      <div key={cand.key} className="space-y-1">
-                        <div className="flex justify-between text-xs font-mono">
-                          <span>按键 {cand.key} (Δ{cand.distancePx}px)</span>
-                          <span>{(cand.probability * 100).toFixed(1)}%</span>
-                        </div>
-                        <div className="h-2.5 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--sw-bg)' }}>
-                          <div
-                            className="h-full rounded-full"
-                            style={{
-                              width: `${Math.round(cand.probability * 100)}%`,
-                              backgroundColor: 'var(--sw-primary)',
-                            }}
-                          />
-                        </div>
-                      </div>
+                      <ProbabilityBar
+                        key={cand.key}
+                        label={`按键 ${cand.key}`}
+                        subtitle={`Δ${cand.distancePx}px`}
+                        valuePct={cand.probability * 100}
+                      />
                     ))
                   )}
                 </div>
@@ -528,6 +525,22 @@ export const TouchLabPage: React.FC = () => {
                     拒绝建议
                   </TouchButton>
                 </div>
+
+                {/* Closed-loop Feedback Connector */}
+                <div className="p-2.5 rounded-[10px] border space-y-1.5 text-[11px]" style={{ borderColor: 'var(--sw-tech-border)', backgroundColor: 'var(--sw-bg)' }}>
+                  <svg viewBox="0 0 240 34" className="w-full h-8" aria-label="用户确认闭环至个体化参数管理">
+                    <DataFlowPath
+                      d="M 18 17 L 222 17"
+                      active={Boolean(confirmHistory[currentPair.event.id]) || playing}
+                      strokeWidth={2}
+                      label="记录样本至个体参数档案"
+                      labelPos={{ x: 120, y: 12 }}
+                    />
+                  </svg>
+                  <p style={{ color: 'var(--sw-text-secondary)' }}>
+                    复核仅记录样本用于离线调参建议，不在浏览器端伪造在线梯度重训练。
+                  </p>
+                </div>
               </>
             ) : null}
 
@@ -535,19 +548,19 @@ export const TouchLabPage: React.FC = () => {
             <div className="pt-3 border-t grid grid-cols-2 gap-2 text-xs font-mono" style={{ borderColor: 'var(--sw-tech-border)' }}>
               <div className="p-2.5 rounded-lg" style={{ backgroundColor: 'var(--sw-bg)' }}>
                 <span className="font-sans" style={{ color: 'var(--sw-text-secondary)' }}>原始触控</span>
-                <p className="text-base font-bold">{stats.rawCount} 次</p>
+                <p className="text-base font-bold"><AnimatedMetric value={stats.rawCount} suffix=" 次" /></p>
               </div>
               <div className="p-2.5 rounded-lg" style={{ backgroundColor: 'var(--sw-bg)' }}>
                 <span className="font-sans" style={{ color: 'var(--sw-text-secondary)' }}>有效输出</span>
-                <p className="text-base font-bold">{stats.validCount} 次</p>
+                <p className="text-base font-bold"><AnimatedMetric value={stats.validCount} suffix=" 次" /></p>
               </div>
               <div className="p-2.5 rounded-lg" style={{ backgroundColor: 'var(--sw-bg)' }}>
                 <span className="font-sans" style={{ color: 'var(--sw-text-secondary)' }}>拦截误触</span>
-                <p className="text-base font-bold">{stats.filteredCount} 次</p>
+                <p className="text-base font-bold"><AnimatedMetric value={stats.filteredCount} suffix=" 次" /></p>
               </div>
               <div className="p-2.5 rounded-lg" style={{ backgroundColor: 'var(--sw-bg)' }}>
                 <span className="font-sans" style={{ color: 'var(--sw-text-secondary)' }}>平均耗时</span>
-                <p className="text-base font-bold">{stats.avgMs} ms</p>
+                <p className="text-base font-bold"><AnimatedMetric value={Number(stats.avgMs)} decimals={1} suffix=" ms" /></p>
               </div>
             </div>
           </section>

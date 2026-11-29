@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { motion } from 'motion/react';
 import {
   CheckCircle2,
   Download,
@@ -12,6 +13,7 @@ import { AuditLogEntry, DatasetEntry, ExperimentRecord } from '../../types/platf
 import { useAppStore } from '../../store/useAppStore';
 import { AppShell } from '../../components/common/AppShell';
 import { DemoNoticeBar, TouchButton } from '../../components/common/DesignSystemPrimitives';
+import { AnimatedMetric, MOTION_EASING, useEffectiveMotion } from '../../components/motion/MotionPrimitives';
 
 /* ============================================================
    1. Algorithm Control Experiments Center
@@ -21,6 +23,8 @@ export const ExperimentsCenterPage: React.FC = () => {
   const [selectedId, setSelectedId] = useState(experiments[0].id);
   const [newExpName, setNewExpName] = useState('');
   const [newExpCat, setNewExpCat] = useState('传统公式编辑器与结构化公式编辑器对比');
+  const [selectedCmIdx, setSelectedCmIdx] = useState<number | null>(null);
+  const { isStatic, durationChart } = useEffectiveMotion();
 
   const activeExp = experiments.find((e) => e.id === selectedId) ?? experiments[0];
 
@@ -139,33 +143,41 @@ export const ExperimentsCenterPage: React.FC = () => {
           <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3 text-xs font-mono">
             <div className="p-3 rounded-lg" style={{ backgroundColor: 'var(--sw-bg)' }}>
               <span className="font-sans" style={{ color: 'var(--sw-text-secondary)' }}>误触率 (对照→AI)</span>
-              <p className="text-base font-bold mt-1">{activeExp.metrics.misTouchRateControl}% → {activeExp.metrics.misTouchRateAi}%</p>
+              <p className="text-base font-bold mt-1">
+                {activeExp.metrics.misTouchRateControl}% → <AnimatedMetric value={activeExp.metrics.misTouchRateAi} decimals={1} suffix="%" />
+              </p>
             </div>
             <div className="p-3 rounded-lg" style={{ backgroundColor: 'var(--sw-bg)' }}>
               <span className="font-sans" style={{ color: 'var(--sw-text-secondary)' }}>有效输入率</span>
-              <p className="text-base font-bold mt-1">{activeExp.metrics.validInputRateControl}% → {activeExp.metrics.validInputRateAi}%</p>
+              <p className="text-base font-bold mt-1">
+                {activeExp.metrics.validInputRateControl}% → <AnimatedMetric value={activeExp.metrics.validInputRateAi} decimals={1} suffix="%" />
+              </p>
             </div>
             <div className="p-3 rounded-lg" style={{ backgroundColor: 'var(--sw-bg)' }}>
               <span className="font-sans" style={{ color: 'var(--sw-text-secondary)' }}>意图准确率 / F1</span>
-              <p className="text-base font-bold mt-1">{activeExp.metrics.intentAccuracy}% / {activeExp.metrics.f1Score}</p>
+              <p className="text-base font-bold mt-1">
+                <AnimatedMetric value={activeExp.metrics.intentAccuracy} decimals={1} suffix="%" /> / {activeExp.metrics.f1Score}
+              </p>
             </div>
             <div className="p-3 rounded-lg" style={{ backgroundColor: 'var(--sw-bg)' }}>
               <span className="font-sans" style={{ color: 'var(--sw-text-secondary)' }}>平均输入耗时</span>
-              <p className="text-base font-bold mt-1">{activeExp.metrics.avgInputSecondsControl}s → {activeExp.metrics.avgInputSecondsAi}s</p>
+              <p className="text-base font-bold mt-1">
+                {activeExp.metrics.avgInputSecondsControl}s → <AnimatedMetric value={activeExp.metrics.avgInputSecondsAi} decimals={1} suffix="s" />
+              </p>
             </div>
             <div className="p-3 rounded-lg" style={{ backgroundColor: 'var(--sw-bg)' }}>
               <span className="font-sans" style={{ color: 'var(--sw-text-secondary)' }}>任务完成率</span>
-              <p className="text-base font-bold mt-1">{activeExp.metrics.completionRate}%</p>
+              <p className="text-base font-bold mt-1"><AnimatedMetric value={activeExp.metrics.completionRate} decimals={1} suffix="%" /></p>
             </div>
             <div className="p-3 rounded-lg" style={{ backgroundColor: 'var(--sw-bg)' }}>
               <span className="font-sans" style={{ color: 'var(--sw-text-secondary)' }}>推理延迟</span>
-              <p className="text-base font-bold mt-1">{activeExp.metrics.inferenceLatencyMs} ms</p>
+              <p className="text-base font-bold mt-1"><AnimatedMetric value={activeExp.metrics.inferenceLatencyMs} decimals={1} suffix=" ms" /></p>
             </div>
           </div>
 
-          {/* Visualizations: Grouped Bar + Confusion Matrix + ROC */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 pt-2">
-            {/* Grouped Bar Chart */}
+          {/* Visualizations: Grouped Bar + Confusion Matrix + ROC + Boxplot */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-4 gap-4 pt-2">
+            {/* Animated Grouped Bar Chart */}
             <div className="p-4 rounded-[12px] border space-y-2" style={{ borderColor: 'var(--sw-tech-border)', backgroundColor: 'var(--sw-bg)' }}>
               <h3 className="text-sm font-bold">分组柱状对比 (%)</h3>
               <svg viewBox="0 0 300 170" className="w-full h-40">
@@ -179,8 +191,24 @@ export const ExperimentsCenterPage: React.FC = () => {
                   const hA = (bar.a / 100) * 115;
                   return (
                     <g key={bar.label}>
-                      <rect x={xBase} y={135 - hC} width="24" height={hC} rx="4" fill="#839BB0" />
-                      <rect x={xBase + 28} y={135 - hA} width="24" height={hA} rx="4" fill="#397D76" />
+                      <motion.rect
+                        x={xBase}
+                        width="24"
+                        rx="4"
+                        fill="#839BB0"
+                        initial={isStatic ? false : { y: 135, height: 0 }}
+                        animate={{ y: 135 - hC, height: hC }}
+                        transition={{ duration: durationChart, ease: MOTION_EASING }}
+                      />
+                      <motion.rect
+                        x={xBase + 28}
+                        width="24"
+                        rx="4"
+                        fill="#397D76"
+                        initial={isStatic ? false : { y: 135, height: 0 }}
+                        animate={{ y: 135 - hA, height: hA }}
+                        transition={{ duration: durationChart, ease: MOTION_EASING }}
+                      />
                       <text x={xBase + 26} y="155" textAnchor="middle" fontSize="10" fill="var(--sw-text)">
                         {bar.label}
                       </text>
@@ -190,38 +218,83 @@ export const ExperimentsCenterPage: React.FC = () => {
               </svg>
             </div>
 
-            {/* Confusion Matrix */}
+            {/* Interactive Confusion Matrix */}
             <div className="p-4 rounded-[12px] border space-y-2" style={{ borderColor: 'var(--sw-tech-border)', backgroundColor: 'var(--sw-bg)' }}>
               <h3 className="text-sm font-bold">三类意图混淆矩阵 (DEMO %)</h3>
               <p className="text-[11px]" style={{ color: 'var(--sw-text-secondary)' }}>
-                类别：有效点击 / 偏移补偿 / 震颤回弹
+                点击单元格查看明细（有效点击 / 偏移补偿 / 震颤回弹）
               </p>
-              <div className="grid grid-cols-3 gap-1.5 pt-2 font-mono text-center">
-                {cm.flat().map((val, i) => (
-                  <div
-                    key={i}
-                    className="py-3 rounded-lg font-bold text-sm"
-                    style={{
-                      backgroundColor: val > 50 ? 'rgba(57, 125, 118, 0.25)' : 'var(--sw-surface)',
-                      border: '1px solid var(--sw-tech-border)',
-                    }}
-                  >
-                    {val}%
-                  </div>
-                ))}
+              <div className="grid grid-cols-3 gap-1.5 pt-1 font-mono text-center">
+                {cm.flat().map((val, i) => {
+                  const active = selectedCmIdx === i;
+                  return (
+                    <button
+                      key={i}
+                      type="button"
+                      onClick={() => setSelectedCmIdx(i)}
+                      className="py-2.5 rounded-lg font-bold text-sm cursor-pointer transition-colors"
+                      style={{
+                        backgroundColor: active
+                          ? 'var(--sw-tech-nav)'
+                          : val > 50
+                            ? 'rgba(57, 125, 118, 0.25)'
+                            : 'var(--sw-surface)',
+                        color: active ? '#FFFFFF' : 'var(--sw-text)',
+                        border: active ? '2px solid #397D76' : '1px solid var(--sw-tech-border)',
+                      }}
+                    >
+                      {val}%
+                    </button>
+                  );
+                })}
               </div>
+              {selectedCmIdx !== null && (
+                <p className="text-[11px] pt-1" style={{ color: 'var(--sw-text-secondary)' }}>
+                  样本明细：{['有效点击', '偏移补偿', '震颤回弹'][Math.floor(selectedCmIdx / 3)]} → 预测 {['有效点击', '偏移补偿', '震颤回弹'][selectedCmIdx % 3]} ({cm.flat()[selectedCmIdx]}%，DEMO_SIMULATED)
+                </p>
+              )}
             </div>
 
-            {/* ROC Curve */}
+            {/* Animated ROC Curve */}
             <div className="p-4 rounded-[12px] border space-y-2" style={{ borderColor: 'var(--sw-tech-border)', backgroundColor: 'var(--sw-bg)' }}>
-              <h3 className="text-sm font-bold">触控意图分类 ROC 曲线 (AUC 0.96 DEMO)</h3>
+              <h3 className="text-sm font-bold">意图分类 ROC 曲线 (AUC 0.96)</h3>
               <svg viewBox="0 0 240 160" className="w-full h-40">
                 <rect x="30" y="15" width="180" height="120" fill="none" stroke="var(--sw-tech-border)" />
                 <line x1="30" y1="135" x2="210" y2="15" stroke="#839BB0" strokeDasharray="4 4" />
-                <path d="M30 135 Q 42 26 210 15" fill="none" stroke="#397D76" strokeWidth="3" />
+                <motion.path
+                  key={activeExp.id}
+                  d="M30 135 Q 42 26 210 15"
+                  fill="none"
+                  stroke="#397D76"
+                  strokeWidth="3"
+                  initial={isStatic ? false : { pathLength: 0 }}
+                  animate={{ pathLength: 1 }}
+                  transition={{ duration: durationChart, ease: MOTION_EASING }}
+                />
                 <text x="120" y="152" textAnchor="middle" fontSize="10" fill="var(--sw-text-secondary)">
                   False Positive Rate (FPR)
                 </text>
+              </svg>
+            </div>
+
+            {/* SVG Boxplot Distribution (Offset / Error px) */}
+            <div className="p-4 rounded-[12px] border space-y-2" style={{ borderColor: 'var(--sw-tech-border)', backgroundColor: 'var(--sw-bg)' }}>
+              <h3 className="text-sm font-bold">触控偏移残差箱线图 (px · DEMO)</h3>
+              <svg viewBox="0 0 240 160" className="w-full h-40" role="img" aria-label="触控偏移分布箱线图">
+                <line x1="36" y1="20" x2="36" y2="132" stroke="var(--sw-tech-border)" />
+                <line x1="36" y1="132" x2="220" y2="132" stroke="var(--sw-tech-border)" />
+                {/* Baseline Boxplot */}
+                <line x1="85" y1="30" x2="85" y2="115" stroke="#839BB0" strokeWidth="2" />
+                <rect x="65" y="48" width="40" height="46" rx="3" fill="rgba(131,155,176,0.3)" stroke="#839BB0" strokeWidth="2" />
+                <line x1="65" y1="68" x2="105" y2="68" stroke="#839BB0" strokeWidth="2.5" />
+                <circle cx="85" cy="24" r="3.5" fill="#B83D3D" />
+                <text x="85" y="148" textAnchor="middle" fontSize="10" fill="var(--sw-text)">传统基线</text>
+                {/* AI Compensated Boxplot */}
+                <line x1="165" y1="78" x2="165" y2="122" stroke="#397D76" strokeWidth="2" />
+                <rect x="145" y="90" width="40" height="24" rx="3" fill="rgba(57,125,118,0.28)" stroke="#397D76" strokeWidth="2" />
+                <line x1="145" y1="103" x2="185" y2="103" stroke="#397D76" strokeWidth="2.5" />
+                <circle cx="165" cy="68" r="3" fill="#E8B36C" />
+                <text x="165" y="148" textAnchor="middle" fontSize="10" fill="var(--sw-text)">AI个体适配</text>
               </svg>
             </div>
           </div>

@@ -1,8 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { motion } from 'motion/react';
 import {
   CheckCircle2,
   Download,
   Eraser,
+  Eye,
   Hand,
   Keyboard,
   Layers,
@@ -26,6 +28,12 @@ import { findKeyByName, predictTouchIntent } from '../../engine/touchIntent';
 import { useAppStore } from '../../store/useAppStore';
 import { AppShell } from '../../components/common/AppShell';
 import { TouchButton } from '../../components/common/DesignSystemPrimitives';
+import {
+  HoldProgress,
+  MOTION_EASING,
+  TouchFeedback,
+  useEffectiveMotion,
+} from '../../components/motion/MotionPrimitives';
 
 type KeyboardTab = 'pinyin' | 'english' | 'numbers' | 'math' | 'physics' | 'chemistry';
 
@@ -109,10 +117,22 @@ export const WorkbenchPage: React.FC = () => {
 
   // Touch intent & compensation feedback state
   const [keyStatusLabel, setKeyStatusLabel] = useState<string>('普通待输入 · 系统就绪');
+  const [statusTone, setStatusTone] = useState<'neutral' | 'success' | 'warning' | 'info'>('neutral');
   const [lastIntent, setLastIntent] = useState<TouchIntentResult | null>(null);
   const [pendingCandidates, setPendingCandidates] = useState<TouchIntentResult | null>(null);
   const [lastAcceptedChar, setLastAcceptedChar] = useState<string | null>(null);
   const [lastCompensatedSnapshot, setLastCompensatedSnapshot] = useState<string | null>(null);
+  const [suppressedRepeatKey, setSuppressedRepeatKey] = useState<string | null>(null);
+  const [showTechTrajectory, setShowTechTrajectory] = useState(false);
+
+  // Optional Long-Press Anti-Tremor Confirmation Mode
+  const [holdConfirmMode, setHoldConfirmMode] = useState(false);
+  const [holdingKey, setHoldingKey] = useState<string | null>(null);
+  const [holdProgressPct, setHoldProgressPct] = useState(0);
+  const holdTimerRef = useRef<number | null>(null);
+  const holdCompletedRef = useRef(false);
+
+  const { isStatic, durationFast } = useEffectiveMotion();
 
   // Switch scanning state
   const [scanRowIdx, setScanRowIdx] = useState(0);
@@ -153,15 +173,51 @@ export const WorkbenchPage: React.FC = () => {
     setLastAcceptedChar(char);
   };
 
-  const handleVirtualKeyPointerDown = () => {
+  const clearHoldTimer = () => {
+    if (holdTimerRef.current) {
+      window.clearInterval(holdTimerRef.current);
+      holdTimerRef.current = null;
+    }
+    setHoldingKey(null);
+    setHoldProgressPct(0);
+  };
+
+  useEffect(() => () => clearHoldTimer(), []);
+
+  const handleVirtualKeyPointerDown = (keyChar?: string) => {
     keyDownTimeRef.current = performance.now();
+    holdCompletedRef.current = false;
+    setStatusTone('info');
     setKeyStatusLabel('触控按下 · 稳定识别中');
+    if (holdConfirmMode && keyChar) {
+      clearHoldTimer();
+      setHoldingKey(keyChar);
+      const start = performance.now();
+      const targetMs = Math.max(300, settings.longPressConfirmMs);
+      holdTimerRef.current = window.setInterval(() => {
+        const pct = Math.min(100, ((performance.now() - start) / targetMs) * 100);
+        setHoldProgressPct(pct);
+        if (pct >= 100) {
+          clearHoldTimer();
+          holdCompletedRef.current = true;
+          handleVirtualKeyClick(keyChar, { dx: 0, dy: 0, dwellMs: targetMs, deltaMs: 700 });
+        }
+      }, 40);
+    }
   };
 
   const handleVirtualKeyClick = (
     keyChar: string,
     overrideOffset?: { dx: number; dy: number; dwellMs?: number; deltaMs?: number }
   ) => {
+    if (holdConfirmMode && !overrideOffset && !holdCompletedRef.current) {
+      setStatusTone('warning');
+      setKeyStatusLabel(`长按防误触开启中 · 请按住 [${keyChar}] 约 ${settings.longPressConfirmMs}ms 确认`);
+      return;
+    }
+    holdCompletedRef.current = false;
+    setSuppressedRepeatKey(null);
+
     const now = performance.now();
     const dwellMs = overrideOffset?.dwellMs ?? Math.max(95, Math.round(now - (keyDownTimeRef.current || now - 160)));
     const deltaMs = overrideOffset?.deltaMs ?? (lastKeyTimeRef.current ? Math.round(now - lastKeyTimeRef.current) : 650);
@@ -171,10 +227,13 @@ export const WorkbenchPage: React.FC = () => {
     const layoutKey = findKeyByName(keyChar);
     if (!layoutKey) {
       if (deltaMs < settings.debounceMs && lastAcceptedChar === keyChar && !settings.compensationPaused) {
-        setKeyStatusLabel(`重复触碰过滤 · 已抑制重复的 [${keyChar}]`);
+        setSuppressedRepeatKey(keyChar);
+        setStatusTone('warning');
+        setKeyStatusLabel(`疑似重复触碰 · 已暂缓输入 [${keyChar}]`);
         return;
       }
       commitCharacter(keyChar, false);
+      setStatusTone('success');
       setKeyStatusLabel(`有效输入确认 · 已输入 [${keyChar}]`);
       return;
     }
@@ -196,23 +255,29 @@ export const WorkbenchPage: React.FC = () => {
     setLastIntent(result);
 
     if (result.classification === 'short_accidental_tap') {
+      setSuppressedRepeatKey(keyChar);
+      setStatusTone('warning');
       setKeyStatusLabel('疑似轻擦误触 · 未输入字符');
       return;
     }
 
     if (result.classification === 'debounced_repeat') {
-      setKeyStatusLabel(`重复触碰过滤 · 已保护防连击 [${keyChar}]`);
+      setSuppressedRepeatKey(keyChar);
+      setStatusTone('warning');
+      setKeyStatusLabel(`疑似重复触碰，已暂缓输入 [${keyChar}]`);
       return;
     }
 
     if (result.requiresUserConfirm) {
       setPendingCandidates(result);
+      setStatusTone('info');
       setKeyStatusLabel('边界置信度接近 · 请从下方候选按键中确认');
       return;
     }
 
     if (result.compensatedKey) {
       commitCharacter(result.compensatedKey, result.classification === 'offset_compensated');
+      setStatusTone('success');
       setKeyStatusLabel(
         result.classification === 'offset_compensated'
           ? `偏移补偿确认 · 已输出 [${result.compensatedKey}]（可一键撤销）`
@@ -525,7 +590,10 @@ export const WorkbenchPage: React.FC = () => {
 
               {/* AI Touch Disambiguation Candidates Banner ("你想输入的是哪一个？") */}
               {pendingCandidates && (
-                <div
+                <motion.div
+                  initial={isStatic ? false : { opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ duration: durationFast, ease: MOTION_EASING }}
                   role="region"
                   aria-label="触控候选确认"
                   className="p-4 rounded-[14px] border-2 space-y-3"
@@ -551,6 +619,7 @@ export const WorkbenchPage: React.FC = () => {
                         onClick={() => {
                           commitCharacter(cand.key, true);
                           setPendingCandidates(null);
+                          setStatusTone('success');
                           setKeyStatusLabel(`用户候选确认 · 已输入 [${cand.key}]`);
                         }}
                         className="min-w-[100px]"
@@ -563,13 +632,14 @@ export const WorkbenchPage: React.FC = () => {
                       variant="secondary"
                       onClick={() => {
                         setPendingCandidates(null);
+                        setStatusTone('neutral');
                         setKeyStatusLabel('已取消本次候选输入');
                       }}
                     >
                       取消
                     </TouchButton>
                   </div>
-                </div>
+                </motion.div>
               )}
             </section>
 
@@ -604,20 +674,65 @@ export const WorkbenchPage: React.FC = () => {
                   ))}
                 </div>
 
-                {/* Live Keyboard State Indicator + Motor Simulation Triggers */}
+                {/* Live Keyboard State Indicator + Hold Mode + Tech Preview */}
                 <div className="flex flex-wrap items-center gap-2">
-                  <span
-                    className="text-xs font-semibold px-3 py-1.5 rounded-[8px] border"
-                    style={{
-                      backgroundColor: 'var(--sw-surface-soft)',
-                      borderColor: 'var(--sw-border)',
-                      color: 'var(--sw-primary-hover)',
-                    }}
+                  <TouchFeedback label={`状态：${keyStatusLabel}`} tone={statusTone} />
+                  {suppressedRepeatKey && (
+                    <TouchButton
+                      size="compact"
+                      variant="outline"
+                      onClick={() => {
+                        commitCharacter(suppressedRepeatKey, false);
+                        setSuppressedRepeatKey(null);
+                        setStatusTone('success');
+                        setKeyStatusLabel(`已保留用户主动重复输入 [${suppressedRepeatKey}]`);
+                      }}
+                    >
+                      仍要输入 [{suppressedRepeatKey}]
+                    </TouchButton>
+                  )}
+                  <TouchButton
+                    size="compact"
+                    variant={holdConfirmMode ? 'primary' : 'secondary'}
+                    onClick={() => setHoldConfirmMode((v) => !v)}
                   >
-                    状态：{keyStatusLabel}
-                  </span>
+                    {holdConfirmMode ? '✓ 长按防误触已开启' : '长按确认模式'}
+                  </TouchButton>
+                  <TouchButton
+                    size="compact"
+                    variant={showTechTrajectory ? 'tech' : 'secondary'}
+                    onClick={() => setShowTechTrajectory((v) => !v)}
+                    icon={<Eye className="w-4 h-4" />}
+                  >
+                    {showTechTrajectory ? '隐藏补偿轨迹' : '技术补偿轨迹预览'}
+                  </TouchButton>
                 </div>
               </div>
+
+              {showTechTrajectory && lastIntent && (
+                <div
+                  className="p-3 rounded-[12px] border flex flex-wrap items-center justify-between gap-3 text-xs"
+                  style={{ borderColor: 'var(--sw-tech-border)', backgroundColor: 'var(--sw-bg)' }}
+                >
+                  <div className="space-y-0.5">
+                    <p className="font-bold">最新触控落点与补偿解析</p>
+                    <p className="font-mono" style={{ color: 'var(--sw-text-secondary)' }}>
+                      原始坐标 ({Math.round(lastIntent.rawX)}, {Math.round(lastIntent.rawY)}) → 判别结果 [{lastIntent.compensatedKey || '已过滤'}] · 推理耗时 {lastIntent.inferenceLatencyMs}ms
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {lastIntent.candidates.map((c) => (
+                      <span
+                        key={c.key}
+                        className="px-2.5 py-1 rounded-md border font-mono"
+                        style={{ borderColor: 'var(--sw-border)', backgroundColor: 'var(--sw-surface)' }}
+                      >
+                        {c.key}: {(c.probability * 100).toFixed(0)}%
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               {/* Pinyin Composition Bar */}
               {tab === 'pinyin' && pinyinBuffer && (
@@ -687,22 +802,26 @@ export const WorkbenchPage: React.FC = () => {
                     >
                       {rowKeys.map((k, cIdx) => {
                         const keyHighlighted = rowHighlighted && scanColIdx === cIdx;
+                        const isHoldingThis = holdingKey === k;
                         return (
                           <button
                             key={k}
                             type="button"
-                            onPointerDown={handleVirtualKeyPointerDown}
+                            onPointerDown={() => handleVirtualKeyPointerDown(k)}
+                            onPointerUp={clearHoldTimer}
+                            onPointerLeave={clearHoldTimer}
                             onClick={() => handleVirtualKeyClick(k)}
                             style={{
                               minWidth: `${settings.keySizePx}px`,
                               minHeight: `${settings.keySizePx}px`,
-                              backgroundColor: keyHighlighted ? 'var(--sw-primary)' : 'var(--sw-bg)',
+                              backgroundColor: keyHighlighted ? 'var(--sw-primary)' : isHoldingThis ? 'var(--sw-surface-soft)' : 'var(--sw-bg)',
                               color: keyHighlighted ? '#FFFFFF' : 'var(--sw-text)',
-                              borderColor: keyHighlighted ? 'var(--sw-accent)' : 'var(--sw-border)',
+                              borderColor: keyHighlighted || isHoldingThis ? 'var(--sw-accent)' : 'var(--sw-border)',
                             }}
-                            className="px-3 rounded-[12px] border-2 text-xl font-bold flex items-center justify-center cursor-pointer active:scale-95 transition-transform select-none"
+                            className="relative px-3 rounded-[12px] border-2 text-xl font-bold flex items-center justify-center cursor-pointer transition-colors duration-150 select-none hover:border-[#397D76]"
                           >
                             {k}
+                            <HoldProgress active={isHoldingThis} progressPct={holdProgressPct} variant="bar" />
                           </button>
                         );
                       })}

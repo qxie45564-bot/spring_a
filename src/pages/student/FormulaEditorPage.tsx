@@ -92,6 +92,7 @@ export const FormulaEditorPage: React.FC = () => {
     parseSubjectFormula('x平方加二x减三等于零', 'math')
   );
   const [insertedNotice, setInsertedNotice] = useState('');
+  const [showParseSteps, setShowParseSteps] = useState(false);
 
   const fullLatex = nodes.map((n) => n.latex).join(' ');
 
@@ -422,9 +423,33 @@ export const FormulaEditorPage: React.FC = () => {
               <div className="p-3 rounded-lg text-center text-xl overflow-x-auto" style={{ backgroundColor: 'var(--sw-surface)' }}>
                 <KaTeXFormula latex={parseResult.latex} displayMode />
               </div>
-              <div className="text-xs" style={{ color: 'var(--sw-text-secondary)' }}>
-                转换路径：原始口述 → 学科词元识别 ({parseResult.tokens.length}项) → 结构树渲染 → 等待确认
+              <div className="flex items-center justify-between gap-2 text-xs" style={{ color: 'var(--sw-text-secondary)' }}>
+                <span>转换路径：原始口述 → 学科词元 ({parseResult.tokens.length}项) → 结构树 → 等待确认</span>
+                <button
+                  type="button"
+                  onClick={() => setShowParseSteps((v) => !v)}
+                  className="font-semibold underline cursor-pointer shrink-0"
+                  style={{ color: 'var(--sw-primary)' }}
+                >
+                  {showParseSteps ? '收起解析过程' : '查看口述解析过程'}
+                </button>
               </div>
+              {showParseSteps && (
+                <div className="p-3 rounded-lg border space-y-2 text-xs" style={{ borderColor: 'var(--sw-border)', backgroundColor: 'var(--sw-surface)' }}>
+                  <p className="font-semibold">逐词元映射明细（系统不擅自替用户补全或解题）：</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {parseResult.tokens.map((tk, i) => (
+                      <span
+                        key={`${tk.raw}-${i}`}
+                        className="px-2 py-1 rounded border font-mono"
+                        style={{ borderColor: 'var(--sw-border)', backgroundColor: 'var(--sw-bg)' }}
+                      >
+                        {tk.raw} → {tk.normalized}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
               <TouchButton
                 size="compact"
                 variant="primary"

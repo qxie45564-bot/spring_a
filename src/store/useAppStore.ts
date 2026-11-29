@@ -9,6 +9,7 @@ import {
   DatasetEntry,
   ExperimentRecord,
   InputMode,
+  MotionLevel,
   PortalType,
   RouteId,
   ThemeMode,
@@ -22,6 +23,23 @@ import {
   DEMO_EXPERIMENTS,
 } from '../services/mockData';
 
+function detectInitialMotionLevel(role: UserRole): MotionLevel {
+  if (typeof window !== 'undefined') {
+    try {
+      const saved = window.localStorage.getItem('sw-motion-level') as MotionLevel | null;
+      if (saved === 'standard' || saved === 'low' || saved === 'static') {
+        return saved;
+      }
+      if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+        return 'static';
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }
+  return role === 'student' ? 'low' : 'standard';
+}
+
 export const DEFAULT_ACCESSIBILITY_SETTINGS: AccessibilitySettings = {
   fontScale: 1,
   uiScale: 1,
@@ -34,6 +52,7 @@ export const DEFAULT_ACCESSIBILITY_SETTINGS: AccessibilitySettings = {
   compensationRadiusPx: 28,
   candidateCount: 3,
   themeMode: 'light',
+  motionLevel: 'low',
   reduceMotion: false,
   focusHighlight: true,
   defaultInputMode: 'adaptive_touch',
@@ -105,6 +124,7 @@ interface AppState {
   undoSettings: () => void;
   resetSettings: () => void;
   setThemeMode: (mode: ThemeMode) => void;
+  setMotionLevel: (level: MotionLevel, userExplicit?: boolean) => void;
   updateConsent: (patch: Partial<DataConsentSettings>) => void;
   clearPersonalData: () => void;
   setNetworkStatus: (status: 'online' | 'offline_demo') => void;
@@ -157,6 +177,7 @@ function getInitialRoute(): { route: RouteId; autostarted: boolean; role: UserRo
 }
 
 const initial = getInitialRoute();
+const initialMotion = detectInitialMotionLevel(initial.role);
 
 export const useAppStore = create<AppState>((set, get) => ({
   isAuthenticated: initial.autostarted,
@@ -179,7 +200,11 @@ export const useAppStore = create<AppState>((set, get) => ({
       },
   route: initial.route,
   activeInputMode: 'adaptive_touch',
-  settings: DEFAULT_ACCESSIBILITY_SETTINGS,
+  settings: {
+    ...DEFAULT_ACCESSIBILITY_SETTINGS,
+    motionLevel: initialMotion,
+    reduceMotion: initialMotion === 'static',
+  },
   settingsHistory: [],
   consent: DEFAULT_CONSENT,
   networkStatus: 'online',
@@ -260,9 +285,27 @@ export const useAppStore = create<AppState>((set, get) => ({
     if (typeof window !== 'undefined') {
       window.location.hash = nextRoute;
     }
+    const hasSavedMotion =
+      typeof window !== 'undefined' && Boolean(window.localStorage.getItem('sw-motion-level'));
+    const sysReduced =
+      typeof window !== 'undefined' &&
+      Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+    const autoPortalMotion: MotionLevel = sysReduced
+      ? 'static'
+      : role === 'student'
+        ? 'low'
+        : 'standard';
+
     set({
       isAuthenticated: true,
       route: nextRoute,
+      settings: hasSavedMotion
+        ? get().settings
+        : {
+            ...get().settings,
+            motionLevel: autoPortalMotion,
+            reduceMotion: autoPortalMotion === 'static',
+          },
       user: {
         id: `user-${role}-01`,
         anonymousCode: meta.code,
@@ -318,6 +361,20 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   setThemeMode: (themeMode) => {
     get().updateSettings({ themeMode });
+  },
+
+  setMotionLevel: (motionLevel, userExplicit = true) => {
+    if (userExplicit && typeof window !== 'undefined') {
+      try {
+        window.localStorage.setItem('sw-motion-level', motionLevel);
+      } catch {
+        // ignore storage errors
+      }
+    }
+    get().updateSettings({
+      motionLevel,
+      reduceMotion: motionLevel === 'static',
+    });
   },
 
   updateConsent: (patch) => {
