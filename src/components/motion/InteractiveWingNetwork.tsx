@@ -361,12 +361,9 @@ export const InteractiveWingNetwork: React.FC<{
 
   return (
     <div className="w-full max-w-[344px] flex flex-col gap-2">
-      <div className="flex items-center justify-between text-[11px] font-medium px-1" style={{ color: 'var(--sw-text-secondary)' }}>
+      <div className="flex items-center text-[11px] font-medium px-1">
         <span className="font-semibold" style={{ color: 'var(--sw-primary-hover)' }}>
           动态意图轨迹网络
-        </span>
-        <span className="font-mono opacity-85">
-          {!isStatic && !skipAnimation ? '移动指针或点击连线' : '静态视图'}
         </span>
       </div>
 

@@ -28,6 +28,12 @@ import {
   useEffectiveMotion,
 } from '../components/motion/MotionPrimitives';
 import { InteractiveWingNetwork } from '../components/motion/InteractiveWingNetwork';
+import {
+  FormulaEmergeMiniVisual,
+  MultimodalGateMiniVisual,
+  SpeechWaveMiniVisual,
+  TouchIntentMiniVisual,
+} from '../components/motion/ShowcaseVisuals';
 import { apiService } from '../services/apiService';
 
 export const LoginPage: React.FC = () => {
@@ -219,17 +225,7 @@ export const LoginPage: React.FC = () => {
                 title: 'AI触控意图识别',
                 metric: '93.8%',
                 onSelect: () => loginAs('researcher', '竞赛评审演示', 'research-touch-lab'),
-                visual: (
-                  <svg viewBox="0 0 180 42" className="w-full h-9" aria-hidden="true">
-                    <rect x="8" y="8" width="30" height="26" rx="6" fill="var(--sw-surface)" stroke="var(--sw-border)" />
-                    <rect x="44" y="8" width="30" height="26" rx="6" fill="var(--sw-surface-soft)" stroke="var(--sw-primary)" strokeWidth="1.5" />
-                    <rect x="80" y="8" width="30" height="26" rx="6" fill="var(--sw-surface)" stroke="var(--sw-border)" />
-                    <path d="M 32 30 Q 48 12 59 21" fill="none" stroke="var(--sw-accent)" strokeWidth="2" strokeLinecap="round" />
-                    <circle cx="32" cy="30" r="3" fill="#4F7FA8" />
-                    <circle cx="59" cy="21" r="3.5" fill="var(--sw-primary)" />
-                    <text x="122" y="25" fontSize="10" fontWeight="700" fill="var(--sw-primary-hover)" className="font-mono">D→F 候选</text>
-                  </svg>
-                ),
+                visual: <TouchIntentMiniVisual skipAnimation={skipIntro} />,
               },
               {
                 id: 'speech',
@@ -237,21 +233,7 @@ export const LoginPage: React.FC = () => {
                 title: '非标准语音建模',
                 metric: 'CER 9.4%',
                 onSelect: () => loginAs('researcher', '竞赛评审演示', 'research-speech-models'),
-                visual: (
-                  <div className="h-9 flex items-center justify-between gap-1 px-1" aria-hidden="true">
-                    {[28, 52, 80, 44, 92, 65, 38, 72, 86, 48, 34, 62].map((h, i) => (
-                      <span
-                        key={i}
-                        className="w-2 rounded-full"
-                        style={{
-                          height: `${Math.round((h / 100) * 28)}px`,
-                          backgroundColor: i % 3 === 0 ? 'var(--sw-accent)' : 'var(--sw-primary)',
-                          opacity: 0.85,
-                        }}
-                      />
-                    ))}
-                  </div>
-                ),
+                visual: <SpeechWaveMiniVisual skipAnimation={skipIntro} />,
               },
               {
                 id: 'formula',
@@ -259,13 +241,7 @@ export const LoginPage: React.FC = () => {
                 title: '学科公式结构解析',
                 metric: '95.2%',
                 onSelect: () => loginAs('student', '林同学（无障碍入口）', 'student-formula'),
-                visual: (
-                  <div className="h-9 flex items-center justify-between gap-1.5 px-1 text-[11px] font-mono whitespace-nowrap" aria-hidden="true">
-                    <span style={{ color: 'var(--sw-text-secondary)' }}>x平方加2x</span>
-                    <span style={{ color: 'var(--sw-primary)' }}>→</span>
-                    <span className="font-bold" style={{ color: 'var(--sw-primary-hover)' }}>x² + 2x − 3 = 0</span>
-                  </div>
-                ),
+                visual: <FormulaEmergeMiniVisual skipAnimation={skipIntro} />,
               },
               {
                 id: 'fusion',
@@ -273,16 +249,7 @@ export const LoginPage: React.FC = () => {
                 title: '多模态协同决策',
                 metric: '3 通道',
                 onSelect: () => loginAs('researcher', '竞赛评审演示', 'research-multimodal-fusion'),
-                visual: (
-                  <div className="h-9 flex flex-col justify-center gap-1.5 px-1" aria-hidden="true">
-                    <div className="h-1.5 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--sw-surface)' }}>
-                      <div className="h-full rounded-full" style={{ width: '64%', backgroundColor: 'var(--sw-primary)' }} />
-                    </div>
-                    <div className="h-1.5 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--sw-surface)' }}>
-                      <div className="h-full rounded-full" style={{ width: '36%', backgroundColor: '#4F7FA8' }} />
-                    </div>
-                  </div>
-                ),
+                visual: <MultimodalGateMiniVisual skipAnimation={skipIntro} />,
               },
             ]}
           />
